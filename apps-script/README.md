@@ -1,0 +1,44 @@
+# Apps Script intake endpoint
+
+`Code.gs` is a Google Apps Script web app bound to the **LifeLog** Sheet.
+iPhone Shortcuts POST one JSON entry; it checks a token and appends one row.
+
+## Sheet layout (tabs are created on first entry)
+- `time`: received_at | logged_at | event | note | source | extra
+- `app`:  received_at | logged_at | app | action | source | extra
+
+`logged_at` is the phone's time (ISO 8601, +08:00). `received_at` is when the
+Sheet got it. Unknown fields go into `extra` as JSON, so a Shortcut change
+never breaks the script. A new log type (`meal`, `plan`) is one new line in
+`TABS`.
+
+## Request
+```json
+POST <WEB_APP_URL>
+{ "token": "<LOG_TOKEN>", "log": "time",
+  "logged_at": "2026-12-14T08:30:00+08:00",
+  "event": "Arrive office", "source": "automation" }
+```
+Reply: `{"ok": true, "log": "time"}` or `{"ok": false, "error": "..."}`.
+Apps Script can't set HTTP error codes, so failures still return 200; check
+`ok`.
+
+## Deploy (one time, on a computer)
+1. Open the LifeLog Sheet > Extensions > Apps Script.
+2. Paste `Code.gs`. Copy `appsscript.json` too (Project Settings > show the
+   manifest file).
+3. Project Settings: time zone Asia/Taipei. Script Properties: add
+   `LOG_TOKEN` = a long random string.
+4. Run `testPost` once and approve the prompt. A test row appears in `time`;
+   delete it.
+5. Deploy > New deployment > Web app. Execute as **Me**, access **Anyone**.
+   Copy the `/exec` URL into the Shortcuts, never into this repo.
+6. Code changes later: Deploy > Manage deployments > edit > Version: New
+   version. That keeps the same URL.
+
+## Security
+- "Anyone" access lets a Shortcut call it without a Google sign-in; the token
+  is what stops junk rows.
+- Append only, no `doGet`: the URL can't read data.
+- `@OnlyCurrentDoc` limits the script to this one Sheet.
+- `LockService` keeps simultaneous posts from colliding.

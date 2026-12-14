@@ -1,0 +1,10 @@
+# local secrets and config
+.env
+.env.*
+config.local.*
+.clasp.json
+.clasprc.json
+# exported data
+*.csv
+data/
+.DS_Store

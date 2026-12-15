@@ -6,6 +6,11 @@ iPhone Shortcuts POST one JSON entry; it checks a token and appends one row.
 ## Sheet layout (tabs are created on first entry)
 - `time`: received_at | logged_at | event | note | source | extra
 - `app`:  received_at | logged_at | app | action | source | extra
+- `sleep_samples`: start | end | stage | raw_value | source | received_at
+  (raw Apple Health samples, deduplicated)
+- `sleep`: night | bedtime | wake_time | asleep_h | in_bed_h | deep_h |
+  light_h | rem_h | awake_h | score | source | updated_at (one row per night,
+  upserted, so re-sending the same days never doubles)
 
 `logged_at` is the phone's time (ISO 8601, +08:00). `received_at` is when the
 Sheet got it. Unknown fields go into `extra` as JSON, so a Shortcut change
@@ -19,6 +24,10 @@ POST <WEB_APP_URL>
   "logged_at": "2026-12-14T08:30:00+08:00",
   "event": "Arrive office", "source": "automation" }
 ```
+Sleep posts send `"log": "sleep"` and `"samples"`: one line per Health
+sample, `start|end|stage|source`, ISO 8601 times. `testSleep` in the editor
+shows the format.
+
 Reply: `{"ok": true, "log": "time"}` or `{"ok": false, "error": "..."}`.
 Apps Script can't set HTTP error codes, so failures still return 200; check
 `ok`.

@@ -1,0 +1,25 @@
+{
+  "_comment": "The two live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo.",
+  "time": {
+    "title": "Time log (Sheet tab: time)",
+    "description": "Every Log Event entry the Shortcuts send to the LifeLog Sheet.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": { "spreadsheetId": "YOUR_SHEET_ID", "range": "time!A1:F" }
+    }
+  },
+  "app": {
+    "title": "App log (Sheet tab: app)",
+    "description": "Every Log App entry the Shortcuts send to the LifeLog Sheet.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": { "spreadsheetId": "YOUR_SHEET_ID", "range": "app!A1:F" }
+    }
+  }
+}

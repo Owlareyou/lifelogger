@@ -5,8 +5,15 @@
 | Log Event | `time` | `logged_at`, `event`, `note`, `source: manual` |
 | Home / office arrive & leave | `time` | `logged_at`, `event`, `source: automation` |
 | Log App | `app` | `logged_at`, `app`, `action`, `source` |
+| Log Sleep | `sleep` | `samples` (Apple Health sleep lines), `source: shortcut` |
 
-Garmin sleep comes in through Apple Health, not a Shortcut.
+Garmin sleep reaches Apple Health through Garmin Connect; **Log Sleep** sends
+the last 3 days of Health sleep samples once a day (see
+[`../sleep/README.md`](../sleep/README.md)).
+
+The live Shortcuts still send `logged_at` as `2026/12/14, 12:23:27 PM` and
+put the date in front of the event or app name. The dashboard loader handles
+both, so this is a later cleanup, not a blocker.
 
 ## Adding the Sheet step (keep the CSV as backup)
 1. Leave the existing **Append to Text File** (CSV in iCloud) where it is.

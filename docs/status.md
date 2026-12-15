@@ -1,5 +1,19 @@
 # Status
 
+## Dec 15, 2026
+- **Live:** Log Event, Log App and the home/office automations post to the
+  Sheet through the Apps Script web app. Dec 11-14 iCloud CSV entries were
+  backfilled (source `backfill_icloud_csv`).
+- **Dashboard:** live, with Time (work time, work and commute, logs per day,
+  hours by event) and Apps views. Source in `dashboard/`.
+- **Sleep:** script support and Log Sleep Shortcut written (`sleep/`,
+  `apps-script/Code.gs`); history backfill from the Garmin export next.
+- **Money:** top-up mail importer written (`money/Code.gs`); e-invoice and
+  statement importers next.
+- **Calendar:** schedule moved to Google Calendar, one calendar per time
+  bucket, so plan vs actual can be read directly.
+
+
 ## Dec 13, 2026
 - **Working:** Log Event and Log App Shortcuts write to `timelog.csv` /
   `applog.csv` in iCloud. Home/office geofence automations run. Garmin sleep

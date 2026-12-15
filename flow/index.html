@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeLog data flow</title>
+<meta name="claude:search" content="A phone-friendly planning map of how a personal life-tracking project moves its data, from logging on an iPhone through a web script into a spreadsheet and out to a dashboard. Each part is a box that taps open for details and is colored live, planned or on hold, so the page doubles as a roadmap. Looks like a vertical pipeline diagram or system architecture chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1b1b1a);--panel:light-dark(#f7f6f3,#242423);--panel2:light-dark(#ffffff,#2b2b2a);
+--ink:light-dark(#1f1e1d,#ecebe8);--mute:light-dark(#6b6964,#a3a19b);--line:light-dark(#e3e1dc,#3a3937);
+--live:light-dark(#2e7d4f,#6cc493);--liveb:light-dark(#e6f3eb,#1f3328);
+--plan:light-dark(#2a64b3,#86b6ef);--planb:light-dark(#e8f0fb,#1e2a3a);
+--hold:light-dark(#8a7350,#c4ad86);--holdb:light-dark(#f4efe6,#302b23);
+--off:light-dark(#9b9893,#77756f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+h1{font-family:"Source Serif 4",Georgia,serif;font-weight:400;font-size:clamp(32px,7vw,44px);line-height:1.05;margin:0 0 10px}
+h2{font-family:"Source Serif 4",Georgia,serif;font-weight:400;font-size:24px;line-height:1.2;margin:0}
+p{margin:0}
+.lede{color:var(--mute);margin-bottom:18px;max-width:62ch}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,summary:focus-visible,.map a:focus-visible{outline:2px solid var(--plan);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.dot.live{background:var(--live)}.dot.plan{background:var(--plan)}.dot.hold{background:var(--hold)}
+.dot.off{background:transparent;border:1.5px dashed var(--off)}
+/* overview map */
+.map{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:28px}
+.map a{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;color:inherit;text-decoration:none;min-height:44px}
+.map a:hover{background:var(--panel2)}
+.map a+a{border-top:1px solid var(--line)}
+.map b{font-weight:500;font-size:15px}
+.map .pills{display:flex;flex-wrap:wrap;gap:4px}
+.pill{font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.pill.live{background:var(--liveb);color:var(--live)}.pill.plan{background:var(--planb);color:var(--plan)}.pill.hold{background:var(--holdb);color:var(--hold)}
+.map .go{color:var(--mute);font-size:18px}
+.map .side{border-top:1px dashed var(--line)!important}
+/* layers */
+section{scroll-margin-top:16px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.head .small{white-space:nowrap}
+.why{color:var(--mute);font-size:15px;margin-bottom:12px}
+.boxes{display:grid;gap:8px}
+details{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px}
+details.live{--c:var(--live)}details.plan{--c:var(--plan)}details.hold{--c:var(--hold)}
+details.hold,details.off{background:var(--panel)}
+details.off{--c:var(--off);border-left-style:dashed}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 14px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary .t{font-weight:500;font-size:16px}
+summary .s{grid-column:1;color:var(--mute);font-size:14px;line-height:1.45}
+summary .tag{grid-row:1;grid-column:2;font-size:12px;font-weight:500;color:var(--c);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+summary .tag::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);margin:-3px 0 0 4px;transition:transform .15s}
+details[open] summary .tag::after{transform:rotate(-135deg);margin-top:3px}
+.body{padding:0 14px 14px;font-size:15px}
+.body ul{margin:0;padding-left:18px}
+.body li+li{margin-top:4px}
+.body .kv{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:2px 10px;margin-top:10px;font-size:14px}
+.body .kv dt{color:var(--mute)}
+.body .kv dd{margin:0}
+.flowto{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0 14px;color:var(--mute);font-size:13px;text-align:center}
+.flowto::before{content:"";width:2px;height:22px;background:var(--line)}
+.flowto::after{content:"";width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--line)}
+.flowto span{order:-1}
+.gap{height:28px}
+.nogo{margin-top:12px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+.nogo b{font-weight:500}
+.nogo ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+.road{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-top:8px}
+.road li{list-style:none;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;padding:10px 0}
+.road li+li{border-top:1px solid var(--line)}
+.road ol{margin:0;padding:0}
+.road .when{color:var(--mute);font-size:14px}
+.hide{display:none}
+footer{margin-top:32px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:420px){.map a{grid-template-columns:6.2em minmax(0,1fr) auto}}
+</style>
+</head>
+<body>
+<main>
+  <h1>How LifeLog's data flows</h1>
+  <p class="lede">From the moment your iPhone logs something to where you see it. Tap any box for details. The colors make this your roadmap too. As of December 14, 2026.</p>
+
+  <div class="chips" role="group" aria-label="Show boxes by status">
+    <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" type="button" data-f="live" aria-pressed="false"><span class="dot live"></span>Live</button>
+    <button class="chip" type="button" data-f="plan" aria-pressed="false"><span class="dot plan"></span>Planned</button>
+    <button class="chip" type="button" data-f="hold" aria-pressed="false"><span class="dot hold"></span>On hold</button>
+  </div>
+
+  <nav class="map" aria-label="Overview">
+    <a href="#log"><b>Where you log</b><span class="pills"><span class="pill live">2 live</span><span class="pill plan">2 planned</span><span class="pill hold">2 on hold</span></span><span class="go">›</span></a>
+    <a href="#travel"><b>How it travels</b><span class="pills"><span class="pill live">1 live</span><span class="pill hold">1 retired</span></span><span class="go">›</span></a>
+    <a href="#store"><b>Where it's stored</b><span class="pills"><span class="pill live">2 live</span><span class="pill plan">2 planned</span></span><span class="go">›</span></a>
+    <a href="#see"><b>Where you see it</b><span class="pills"><span class="pill live">2 live</span></span><span class="go">›</span></a>
+    <a href="#money" class="side"><b>Money</b><span class="pills"><span class="pill plan">2 planned</span></span><span class="go">›</span></a>
+    <a href="#code" class="side"><b>Code</b><span class="pills"><span class="pill live">1 live</span><span class="pill hold">1 on hold</span></span><span class="go">›</span></a>
+  </nav>
+
+  <section id="log">
+    <div class="head"><h2>Where you log</h2><span class="small mute">iPhone</span></div>
+    <p class="why">Everything starts on your phone, mostly without you touching it.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">Log Event</span><span class="tag">Live</span><span class="s">Records when you leave or arrive at home and work.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Fired by four location automations: leave home, arrive work, leave work, arrive home.</li>
+            <li>Can also be run by hand for a one-off event.</li>
+            <li>Each entry carries the event name, the phone's time and where it came from.</li>
+          </ul>
+          <dl class="kv"><dt>Sends to</dt><dd>the time tab</dd><dt>Effort</dt><dd>none, it runs by itself</dd><dt>Feeds</dt><dd>the work and commute chart</dd></dl>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Log App</span><span class="tag">Live</span><span class="s">Records when you open the social apps you choose to track.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Fired by app-open automations, so it costs you nothing.</li>
+            <li>Shows how often the scroll apps pull you in, and when.</li>
+          </ul>
+          <dl class="kv"><dt>Sends to</dt><dd>the app tab</dd><dt>Feeds</dt><dd>the Apps view on the dashboard</dd></dl>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Day Check-in</span><span class="tag">Planned</span><span class="s">One tap at night to say where the day went.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Five buckets: Rest, Growth, Care, Chores, Social.</li>
+            <li>Runs from the Action Button, with a 10 PM reminder automation.</li>
+            <li>This is the "actual" side of plan versus actual, and where study hours show up.</li>
+          </ul>
+          <dl class="kv"><dt>Would send to</dt><dd>the time tab, or its own tab</dd><dt>Effort</dt><dd>one tap a day</dd></dl>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Apple Calendar, your plan</span><span class="tag">Planned</span><span class="s">The day's events, saved as what you meant to do.</span></summary>
+        <div class="body">
+          <ul>
+            <li>I can't read Apple Calendar from here, and the iPhone calendar link only works while the app is open.</li>
+            <li>So a Shortcut pulls the day's events each night and sends them to the Sheet.</li>
+            <li>Compared with Day Check-in, it shows planned time against what actually happened.</li>
+          </ul>
+          <dl class="kv"><dt>Would send to</dt><dd>a new plan tab</dd><dt>Open question</dt><dd>keep it in Apple Calendar, or move those calendars to Google so I can read them directly</dd></dl>
+        </div>
+      </details>
+      <details class="hold">
+        <summary><span class="t">Garmin sleep</span><span class="tag">On hold</span><span class="s">Sleep already syncs to Apple Health, but not into LifeLog yet.</span></summary>
+        <div class="body">
+          <ul>
+            <li>The data exists on the phone, so a Shortcut could send last night's sleep each morning.</li>
+            <li>Parked until time and money are working.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="hold">
+        <summary><span class="t">Meal logging app</span><span class="tag">On hold</span><span class="s">The meal web app hasn't moved past its first page since July.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Food is a basic, but hard to automate.</li>
+            <li>If it comes back, it would post to the same script with a meal tab.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="flowto"><span>Each Shortcut sends its entry over the internet</span></div>
+
+  <section id="travel">
+    <div class="head"><h2>How it travels</h2><span class="small mute">Google Apps Script</span></div>
+    <p class="why">One small script is the only door into the Sheet.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">Apps Script web app</span><span class="tag">Live</span><span class="s">Takes each entry, checks it, and adds one row to the right tab.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Each Shortcut ends with a "Get Contents of URL" step that sends the entry as JSON.</li>
+            <li>The script checks a secret token first. A wrong token writes nothing.</li>
+            <li>The entry's log field names the tab, like time or app, so a new log type is one small change.</li>
+            <li>It can only add rows. Nobody can read your data through it.</li>
+          </ul>
+          <dl class="kv"><dt>Lives in</dt><dd>the LifeLog Sheet itself</dd><dt>Kept private</dt><dd>its address and token stay out of the public repo</dd></dl>
+        </div>
+      </details>
+      <details class="off">
+        <summary><span class="t">iCloud CSV files</span><span class="tag">Retired</span><span class="s">The old route: Shortcuts wrote lines to text files in iCloud.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Hard for a script or for me to read, which is why the Sheet replaced it.</li>
+            <li>December 11 to 14 entries were copied into the Sheet, marked as backfill.</li>
+            <li>App opens before about noon on December 11 were never captured.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="flowto"><span>One row per entry</span></div>
+
+  <section id="store">
+    <div class="head"><h2>Where it's stored</h2><span class="small mute">Google Drive</span></div>
+    <p class="why">One Google Sheet in your LifeLog folder holds everything, one tab per kind of log.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">time tab</span><span class="tag">Live</span><span class="s">Every Log Event entry: leave, arrive and one-off events.</span></summary>
+        <div class="body">
+          <dl class="kv"><dt>Columns</dt><dd>received, logged at, event, note, source, extra</dd><dt>Time zone</dt><dd>Taipei</dd></dl>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">app tab</span><span class="tag">Live</span><span class="s">Every app open from Log App.</span></summary>
+        <div class="body">
+          <dl class="kv"><dt>Columns</dt><dd>received, logged at, app, action, source, extra</dd></dl>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">plan tab</span><span class="tag">Planned</span><span class="s">Calendar events, one row per planned block.</span></summary>
+        <div class="body"><p>Filled by the Apple Calendar Shortcut. Sits next to the time tab so plan and actual line up by day.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">money tab</span><span class="tag">Planned</span><span class="s">Spending, imported from statements rather than sent from the phone.</span></summary>
+        <div class="body"><p>Kept apart from the time logs. See the Money section below for where it comes from.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <div class="flowto"><span>Read live</span></div>
+
+  <section id="see">
+    <div class="head"><h2>Where you see it</h2><span class="small mute">claude.ai</span></div>
+    <p class="why">Two ways in, both reading the same Sheet.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">LifeLog dashboard</span><span class="tag">Live</span><span class="s">Your private page with the Time and Apps views.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Reads the Sheet live through your Google Sheets connection, so new rows show after a refresh.</li>
+            <li>Has work and commute bars, logs per day, hours by event and recent entries.</li>
+            <li>Opens on your phone or the Mac at the same link.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Me, in this channel</span><span class="tag">Live</span><span class="s">I read the Sheet to answer questions and check the data.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Ask things like "how long were my commutes this week" from your phone.</li>
+            <li>Later, the weekly time buckets and spend by category land here too.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="gap"></div>
+
+  <section id="money">
+    <div class="head"><h2>Money</h2><span class="small mute">A second way in, no manual input</span></div>
+    <p class="why">Most everyday payments go through a mobile wallet, so spending comes from records you already have, not from logging each purchase.</p>
+    <div class="boxes">
+      <details class="plan">
+        <summary><span class="t">載具 e-invoices</span><span class="tag">Planned</span><span class="s">Every purchase tied to your phone barcode, from the Ministry of Finance platform.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Shows what you bought and where, usually within about 48 hours.</li>
+            <li>Exported and imported into the money tab.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Bank and card statements</span><span class="tag">Planned</span><span class="s">Shows how you paid, matched to e-invoices by date and amount.</span></summary>
+        <div class="body">
+          <ul>
+            <li>A purchase found in both is counted once.</li>
+            <li>LINE Pay Money top-ups count as transfers, not spending, so nothing is counted twice.</li>
+            <li>Cash may stay a rough estimate.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+    <div class="nogo">
+      <b>Ruled out</b>
+      <ul>
+        <li>A LINE bot reading LINE Pay. Its tools are only for merchants.</li>
+        <li>The iPhone reading LINE or LINE Pay notifications. iOS doesn't allow it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="gap"></div>
+
+  <section id="code">
+    <div class="head"><h2>Code</h2><span class="small mute">GitHub</span></div>
+    <p class="why">The code lives apart from your data, so the repo can be public as a portfolio piece.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">lifelogger repo</span><span class="tag">Live</span><span class="s">Owlareyou/lifelogger holds the script, Shortcut notes and dashboard code.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Every night at 9:43 PM a routine copies any changes into one open pull request for you to merge.</li>
+            <li>No data, Sheet IDs, addresses or tokens ever go in.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="hold">
+        <summary><span class="t">AWS pipeline</span><span class="tag">On hold</span><span class="s">A bigger data pipeline and dashboard for the portfolio.</span></summary>
+        <div class="body"><p>Worth starting once a few months of real data exist. Until then the Sheet is enough.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="next" style="margin-top:36px">
+    <h2>Coming up</h2>
+    <div class="road"><ol>
+      <li><span class="when">Dec 18</span><span>Review the first week of time data.</span></li>
+      <li><span class="when">Next</span><span>Build Day Check-in and the calendar Shortcut.</span></li>
+      <li><span class="when">By Dec 31</span><span>A weekly view of time buckets and spend by category.</span></li>
+    </ol></div>
+  </section>
+
+  <footer>Names and descriptions only. No addresses, IDs or real data are on this page.</footer>
+</main>
+<script>
+{
+  const chips = [...document.querySelectorAll('.chip')];
+  const boxes = [...document.querySelectorAll('details')];
+  const setF = f => {
+    chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.f === f)));
+    boxes.forEach(d => d.classList.toggle('hide', f !== 'all' && !d.classList.contains(f)));
+  };
+  chips.forEach(c => c.addEventListener('click', () => setF(c.dataset.f)));
+}
+</script>
+</body>
+</html>

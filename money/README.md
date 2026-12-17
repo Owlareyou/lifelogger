@@ -9,7 +9,7 @@ records that already exist, not logged purchase by purchase.
 | Source | What it gives | How it arrives | Status |
 |---|---|---|---|
 | Bank top-up mails (方便付交易結果通知) | bank -> LINE Pay Money top-ups (amount, date) | Gmail, automatic | importer ready (`Code.gs`) |
-| E-invoice carrier (手機條碼 / 載具) | every invoiced purchase: store, amount, date, items | monthly CSV export | planned |
+| E-invoice carrier (手機條碼 / 載具) | every invoiced purchase: store, amount, date, items | monthly CSV export | cleaner ready (`clean_einvoice.py`) |
 | Bank e-statement | salary in, ATM cash out, transfers out | monthly e-statement PDF by mail | planned |
 | Payslip | monthly income | to confirm | planned |
 | Cash | ATM withdrawals (transfers) + cash purchases with an e-invoice | statement + e-invoice | planned |
@@ -31,9 +31,20 @@ in `parseCtbcTopup_`.
   as CSV (store, 統編, invoice number, line items). Invoices take 1-2 days to
   appear.
 
-Planned flow: once a month, export last month's carrier CSV into a Drive
-inbox folder; an importer adds it, keyed by invoice number so re-runs are
-safe. About one minute a month.
+Flow: once a month, export last month's carrier CSV into a Drive inbox
+folder, then clean it:
+
+```
+python3 -I clean_einvoice.py <inbox_dir> <out_dir> [extra_rules.csv]
+```
+
+`clean_einvoice.py` merges the monthly exports into `invoices_clean.csv`
+(one row per invoice: brand name, first category guess, and a check that the
+line items add up to the total) and `invoice_items_clean.csv` (one row per
+line item, tagged item / discount / free). Junk lines such as carrier or
+payment notes are dropped. Your own store keywords go in an optional
+`pattern,category` CSV that stays local. The Sheet importer (next step) will
+load these, keyed by invoice number so re-runs are safe.
 
 ## `spend` tab
 
@@ -88,7 +99,7 @@ Permissions: Gmail is read-only (`gmail.readonly` via the REST API;
 or deletes mail.
 
 ## Next
-- E-invoice CSV importer from the Drive inbox folder.
+- Load the cleaned e-invoice tables into the `spend` tab.
 - Bank statement importer (salary, ATM, transfers).
 - Income from payslips.
 - `category_rules` tab + categorizer, then the matching pass.

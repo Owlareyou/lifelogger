@@ -11,3 +11,4 @@ data/
 
 # seed rules are config, not data
 !money/category_rules.csv
+__pycache__/

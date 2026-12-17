@@ -8,8 +8,10 @@
   hours by event) and Apps views. Source in `dashboard/`.
 - **Sleep:** script support and Log Sleep Shortcut written (`sleep/`,
   `apps-script/Code.gs`); history backfill from the Garmin export next.
-- **Money:** top-up mail importer written (`money/Code.gs`); e-invoice and
-  statement importers next.
+- **Money:** top-up mail importer written (`money/Code.gs`). Dec 17: six
+  months of e-invoice exports cleaned with `money/clean_einvoice.py` (every
+  invoice's line items match its total); loading them into the Sheet and the
+  statement importer are next.
 - **Calendar:** schedule moved to Google Calendar, one calendar per time
   bucket, so plan vs actual can be read directly.
 

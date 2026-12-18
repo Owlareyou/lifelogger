@@ -8,3 +8,7 @@ config.local.*
 *.csv
 data/
 .DS_Store
+
+# seed rules are config, not data
+!money/category_rules.csv
+__pycache__/

@@ -2,13 +2,24 @@
  * LifeLog intake endpoint: iPhone Shortcuts POST one entry, it lands as one row.
  * Bound to the "LifeLog" spreadsheet (Extensions > Apps Script).
  * @OnlyCurrentDoc   <- limits the script to this one spreadsheet
+ *
+ * Dec 14 2026: adds log "sleep". The Log Sleep Shortcut sends the last few days
+ * of Apple Health sleep samples (written there by Garmin Connect). Samples are
+ * kept in `sleep_samples` (deduplicated), and one summary row per night is kept
+ * in `sleep` (upserted by night), so running the Shortcut twice never doubles.
  */
+
+const TZ = 'Asia/Taipei';
 
 // One tab per log. Columns in order; anything else sent goes into "extra" as JSON.
 const TABS = {
   time: ['received_at', 'logged_at', 'event', 'note', 'source', 'extra'],
   app:  ['received_at', 'logged_at', 'app', 'action', 'source', 'extra'],
 };
+
+const SAMPLE_COLS = ['start', 'end', 'stage', 'raw_value', 'source', 'received_at'];
+const NIGHT_COLS = ['night', 'bedtime', 'wake_time', 'asleep_h', 'in_bed_h', 'deep_h',
+  'light_h', 'rem_h', 'awake_h', 'score', 'source', 'updated_at'];
 
 function doPost(e) {
   let body;
@@ -21,6 +32,16 @@ function doPost(e) {
   const token = PropertiesService.getScriptProperties().getProperty('LOG_TOKEN');
   if (!token || body.token !== token) {
     return reply_({ ok: false, error: 'bad token' });
+  }
+
+  if (body.log === 'sleep') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      return reply_(logSleep_(body));
+    } finally {
+      lock.releaseLock();
+    }
   }
 
   const columns = TABS[body.log];
@@ -48,6 +69,151 @@ function doPost(e) {
   return reply_({ ok: true, log: body.log });
 }
 
+// ---------- sleep ----------
+
+// Health's sleep values, in English and Traditional Chinese, mapped to one stage name.
+const STAGE_WORDS = [
+  ['in_bed', ['in bed', 'inbed', '臥床', '在床上', '躺在床上']],
+  ['awake',  ['awake', '清醒']],
+  ['deep',   ['deep', '深層', '深度']],
+  ['rem',    ['rem', '快速動眼']],
+  ['light',  ['core', 'light', '核心', '淺層']],
+  ['asleep', ['asleep', 'unspecified', '睡眠中', '睡眠', '入睡']],
+];
+
+function stageOf_(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  for (const [stage, words] of STAGE_WORDS) {
+    if (words.some(w => v === w || v.indexOf(w) !== -1)) return stage;
+  }
+  return 'other';
+}
+
+// "samples" is text, one sample per line: start|end|value|source
+// (dates as ISO 8601 with offset). An array of objects also works.
+function parseSamples_(samples) {
+  let lines = samples;
+  if (typeof samples === 'string') lines = samples.split(/\r?\n/);
+  const out = [];
+  (lines || []).forEach(l => {
+    let s;
+    if (typeof l === 'string') {
+      const p = l.split('|').map(x => x.trim());
+      if (p.length < 3 || !p[0]) return;
+      s = { start: p[0], end: p[1], value: p[2], source: p[3] || '' };
+    } else {
+      s = { start: l.start, end: l.end, value: l.value, source: l.source || '' };
+    }
+    const a = new Date(s.start), b = new Date(s.end);
+    if (isNaN(a) || isNaN(b) || b <= a) return;
+    out.push({ a: a, b: b, stage: stageOf_(s.value), raw: String(s.value), source: String(s.source) });
+  });
+  return out;
+}
+
+function logSleep_(body) {
+  const incoming = parseSamples_(body.samples);
+  if (!incoming.length) return { ok: true, log: 'sleep', added: 0, nights: 0 };
+
+  // 1) keep raw samples, skipping ones already stored
+  const sh = sheet_('sleep_samples', SAMPLE_COLS);
+  const have = new Set();
+  const last = sh.getLastRow();
+  const stored = last > 1 ? sh.getRange(2, 1, last - 1, 5).getValues() : [];
+  const key = (a, b, raw, src) => [+new Date(a), +new Date(b), raw, src].join('|');
+  stored.forEach(r => have.add(key(r[0], r[1], r[3], r[4])));
+  const now = new Date();
+  const fresh = incoming.filter(s => {
+    const k = key(s.a, s.b, s.raw, s.source);
+    if (have.has(k)) return false;
+    have.add(k);
+    return true;
+  });
+  if (fresh.length) {
+    sh.getRange(sh.getLastRow() + 1, 1, fresh.length, SAMPLE_COLS.length).setValues(
+      fresh.map(s => [s.a, s.b, s.stage, s.raw, s.source, now]));
+  }
+
+  // 2) rebuild the summary for every night these samples touch, from all stored samples
+  const all = stored.map(r => ({ a: new Date(r[0]), b: new Date(r[1]), stage: r[2], source: String(r[4]) }))
+    .concat(fresh.map(s => ({ a: s.a, b: s.b, stage: s.stage, source: s.source })));
+  const touched = new Set(nightsFrom_(incoming).map(n => n.night));
+  const nights = nightsFrom_(all).filter(n => touched.has(n.night));
+  upsertNights_(nights, now);
+  return { ok: true, log: 'sleep', added: fresh.length, nights: nights.length };
+}
+
+// Groups samples into sleep sessions (gaps under 90 min join), then keeps the longest
+// session per night. A night is named by the Taipei date you woke up on.
+// Garmin samples win over others (e.g. iPhone bedtime "In Bed") when both exist.
+function nightsFrom_(samples) {
+  const garmin = samples.filter(s => /garmin|connect/i.test(s.source));
+  const use = (garmin.length ? garmin : samples).slice().sort((x, y) => x.a - y.a);
+  const sessions = [];
+  use.forEach(s => {
+    const cur = sessions[sessions.length - 1];
+    if (cur && s.a - cur.b <= 90 * 60e3) {
+      cur.items.push(s);
+      if (s.b > cur.b) cur.b = s.b;
+    } else {
+      sessions.push({ a: s.a, b: s.b, items: [s] });
+    }
+  });
+  const best = new Map();
+  sessions.forEach(ss => {
+    const night = Utilities.formatDate(ss.b, TZ, 'yyyy-MM-dd');
+    const prev = best.get(night);
+    if (!prev || (ss.b - ss.a) > (prev.b - prev.a)) best.set(night, ss);
+  });
+  const out = [];
+  best.forEach((ss, night) => {
+    const sum = { in_bed: 0, awake: 0, deep: 0, rem: 0, light: 0, asleep: 0, other: 0 };
+    ss.items.forEach(s => { sum[s.stage] = (sum[s.stage] || 0) + (s.b - s.a) / 3600e3; });
+    const asleep = sum.deep + sum.rem + sum.light + sum.asleep;
+    const r2 = v => Math.round(v * 100) / 100;
+    const srcs = Array.from(new Set(ss.items.map(s => s.source))).join(', ');
+    out.push({
+      night: night,
+      bedtime: Utilities.formatDate(ss.a, TZ, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+      wake_time: Utilities.formatDate(ss.b, TZ, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+      asleep_h: asleep ? r2(asleep) : '',
+      in_bed_h: r2((ss.b - ss.a) / 3600e3),
+      deep_h: r2(sum.deep), light_h: r2(sum.light), rem_h: r2(sum.rem), awake_h: r2(sum.awake),
+      source: 'health:' + srcs,
+    });
+  });
+  return out;
+}
+
+// One row per night. Re-sent nights replace their row; a score already there
+// (from the Garmin export backfill) is kept.
+function upsertNights_(nights, now) {
+  if (!nights.length) return;
+  const sh = sheet_('sleep', NIGHT_COLS);
+  const last = sh.getLastRow();
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, NIGHT_COLS.length).getValues() : [];
+  const at = new Map();
+  rows.forEach((r, i) => {
+    const k = r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, 'yyyy-MM-dd') : String(r[0]);
+    at.set(k, i);
+  });
+  nights.forEach(n => {
+    const i = at.get(n.night);
+    const keepScore = i != null ? rows[i][NIGHT_COLS.indexOf('score')] : '';
+    const row = NIGHT_COLS.map(c => c === 'updated_at' ? now : c === 'score' ? (n.score || keepScore || '') : n[c]);
+    if (i != null) {
+      sh.getRange(i + 2, 1, 1, NIGHT_COLS.length).setValues([row]);
+    } else {
+      sh.appendRow(row);
+      at.set(n.night, sh.getLastRow() - 2);
+      rows.push(row);
+    }
+  });
+  sh.getRange(2, 1, sh.getLastRow() - 1, NIGHT_COLS.length).sort({ column: 1, ascending: true });
+}
+
+// ---------- shared ----------
+
 // Creates the tab with a header row the first time a log type arrives.
 function sheet_(name, columns) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -72,5 +238,19 @@ function testPost() {
     token: token, log: 'time', logged_at: new Date().toISOString(),
     event: 'test', note: 'from editor', source: 'manual',
   }) } };
+  Logger.log(doPost(fake).getContent());
+}
+
+// Run from the editor to see what a sleep post does. It writes to the sleep tabs
+// with source "editor test"; delete those rows after (or tell Claude to).
+function testSleep() {
+  const token = PropertiesService.getScriptProperties().getProperty('LOG_TOKEN');
+  const lines = [
+    '2026-01-01T23:40:00+08:00|2026-01-02T01:10:00+08:00|Core|editor test',
+    '2026-01-02T01:10:00+08:00|2026-01-02T02:00:00+08:00|Deep|editor test',
+    '2026-01-02T02:00:00+08:00|2026-01-02T02:20:00+08:00|Awake|editor test',
+    '2026-01-02T02:20:00+08:00|2026-01-02T07:05:00+08:00|REM|editor test',
+  ].join('\n');
+  const fake = { postData: { contents: JSON.stringify({ token: token, log: 'sleep', samples: lines }) } };
   Logger.log(doPost(fake).getContent());
 }

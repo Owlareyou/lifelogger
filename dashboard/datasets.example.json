@@ -1,0 +1,59 @@
+{
+  "_comment": "The live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo. The subscriptions list is a private attached file and isn't included.",
+  "time": {
+    "title": "Time log (Sheet tab: time)",
+    "description": "Every Log Event entry the Shortcuts send to the LifeLog Sheet.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "time!A1:F"
+      }
+    }
+  },
+  "app": {
+    "title": "App log (Sheet tab: app)",
+    "description": "Every Log App entry the Shortcuts send to the LifeLog Sheet.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "app!A1:F"
+      }
+    }
+  },
+  "spend": {
+    "title": "Receipts (Sheet tab: spend)",
+    "description": "One row per e-invoice receipt, with bucket, time of day, day type, calendar block, payment method and meal.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "spend!A1:R"
+      }
+    }
+  },
+  "sleep": {
+    "title": "Sleep (Sheet tab: sleep)",
+    "description": "One row per night from the Garmin export and the Log Sleep Shortcut.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "sleep!A1:L"
+      }
+    }
+  }
+}

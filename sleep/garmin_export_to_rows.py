@@ -1,6 +1,8 @@
 """Turn Garmin's account data export into rows for the LifeLog `sleep` tab.
 
-Usage: python3 -I garmin_export_to_rows.py <export.zip or folder> [out.csv]
+Usage: python3 -I garmin_export_to_rows.py <export.zip or folder> [out.csv] [--zone-before YYYY-MM-DD=Area/City]
+--zone-before writes clock times for nights before that date in another time zone
+(the export only has GMT); e.g. 2025-01-01=America/New_York.
 Reads every *sleepData*.json under DI_CONNECT/DI-Connect-Wellness/ and writes one
 row per night, same columns as the `sleep` tab. Nights with no measured sleep
 (UNCONFIRMED, no stage seconds) are skipped. Run by Claude in the cloud session;
@@ -9,6 +11,7 @@ the output is personal data, so it never goes into the lifelogger repo.
 import csv, io, json, sys, zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 TPE = timezone(timedelta(hours=8))
 COLS = ['night', 'bedtime', 'wake_time', 'asleep_h', 'in_bed_h', 'deep_h',
@@ -60,7 +63,7 @@ def score(e):
     return ''
 
 
-def rows(src, now):
+def rows(src, now, before=None):
     nights = {}
     for name, raw in files(src):
         data = json.loads(raw)
@@ -75,10 +78,11 @@ def rows(src, now):
                 continue
             h = lambda x: round((x or 0) / 3600, 2)
             night = e.get('calendarDate') or b.astimezone(TPE).strftime('%Y-%m-%d')
+            tz = before[1] if before and night < before[0] else TPE
             row = {
                 'night': night,
-                'bedtime': a.astimezone(TPE).isoformat(),
-                'wake_time': b.astimezone(TPE).isoformat(),
+                'bedtime': a.astimezone(tz).isoformat(),
+                'wake_time': b.astimezone(tz).isoformat(),
                 'asleep_h': h(sum(secs)),
                 'in_bed_h': round((b - a).total_seconds() / 3600, 2),
                 'deep_h': h(secs[0]), 'light_h': h(secs[1]), 'rem_h': h(secs[2]),
@@ -92,9 +96,15 @@ def rows(src, now):
 
 
 if __name__ == '__main__':
+    args, before = sys.argv[1:], None
+    if '--zone-before' in args:
+        i = args.index('--zone-before')
+        d, z = args[i + 1].split('=', 1)
+        before = (d, ZoneInfo(z))
+        del args[i:i + 2]
     now = datetime.now(TPE).isoformat(timespec='seconds')
-    out = rows(sys.argv[1], now)
-    fh = open(sys.argv[2], 'w', newline='') if len(sys.argv) > 2 else sys.stdout
+    out = rows(args[0], now, before)
+    fh = open(args[1], 'w', newline='') if len(args) > 1 else sys.stdout
     w = csv.DictWriter(fh, COLS)
     w.writeheader()
     w.writerows(out)

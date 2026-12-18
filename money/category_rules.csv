@@ -1,11 +1,12 @@
-pattern,category,note
-全聯|家樂福|美廉社|好市多|COSTCO|大潤發|楓康,Food,groceries count as food for now
-統一超商|7-ELEVEN|全家便利|萊爾富|OK超商,Food,convenience store; refine by items later
-麥當勞|摩斯|肯德基|星巴克|路易莎|85度C|cama|早餐,Food,
-餐|麵|飯|食堂|小吃|火鍋|咖啡,Food,generic food words, low priority
-台灣高鐵|台鐵|臺灣鐵路|捷運|悠遊卡|一卡通|客運|Uber|計程車|中油|台塑石化|加油|停車,Transport,includes car
-中華電信|台灣大哥大|遠傳|台電|台灣電力|自來水|瓦斯|Netflix|Spotify|Apple|Google|ChatGPT|Anthropic,Bills,utilities, phone, subscriptions
-威秀|秀泰|Steam|PlayStation|Nintendo|KTV,Fun,
-誠品|博客來|金石堂|Udemy|Coursera,Learning,
-健身|運動|迪卡儂|球館|屈臣氏|康是美,Self care,gym and personal care
-蝦皮|momo|PChome|Amazon|淘寶|UNIQLO|NET|IKEA|特力屋|宜得利,Shopping,
+pattern,bucket,note
+寵物|Pet Park|毛孩,essentials,pet supplies count as essentials
+全聯|家樂福|美廉社|好市多|COSTCO|大潤發|楓康,food,groceries count as food for now
+統一超商|7-ELEVEN|全家便利|萊爾富|OK超商,food,convenience store; refine by items later
+麥當勞|摩斯|肯德基|星巴克|路易莎|85度C|cama|早餐,food,
+餐|麵|飯|食堂|小吃|火鍋|咖啡,food,generic food words, low priority
+台灣高鐵|台鐵|臺灣鐵路|捷運|悠遊卡|一卡通|客運|Uber|計程車|中油|台塑石化|加油|停車,essentials,includes car
+中華電信|台灣大哥大|遠傳|台電|台灣電力|自來水|瓦斯|Netflix|Spotify|Apple|Google|ChatGPT|Anthropic,essentials,utilities, phone, subscriptions
+威秀|秀泰|Steam|PlayStation|Nintendo|KTV,fun,
+誠品|博客來|金石堂|Udemy|Coursera,learning,
+健身|運動|迪卡儂|球館|屈臣氏|康是美,essentials,gym and personal care
+蝦皮|momo|PChome|Amazon|淘寶|UNIQLO|NET|IKEA|特力屋|宜得利,fun,

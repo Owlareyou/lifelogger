@@ -33,6 +33,17 @@
 .ll-tab { flex: 1; font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg-muted); background: transparent; border: 0; border-radius: var(--cds-radius); padding: 8px 12px; cursor: pointer; }
 .ll-tab[aria-selected="true"] { color: var(--color-fg); background: var(--color-bg, var(--cds-surface-popover)); font-weight: var(--cds-font-weight-medium); box-shadow: 0 0 0 1px var(--color-border-line); }
 .ll-hbars { min-height: 60px; }
+.ll-tap rect.ll-hit { cursor: pointer; }
+.ll-detail { margin-top: var(--cds-gap-sm); }
+.ll-detail:empty { display: none; }
+.ll-detail-box { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-sm); }
+.ll-detail-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ll-detail-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-sm) var(--cds-gap-lg); }
+.ll-detail-cols h4 { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); margin: 0 0 4px; }
+.ll-detail-cols ol { list-style: none; margin: 0; padding: 0; font-size: var(--cds-font-size-caption); }
+.ll-detail-cols li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--color-border-line); font-variant-numeric: tabular-nums; }
+.ll-detail-cols li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ll-detail-cols li.ll-rest { color: var(--color-fg-muted); border-bottom: 0; }
 .ll-tiles4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ll-tiles4 .ll-tile:last-child { grid-column: auto !important; }
 .ll-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
@@ -41,43 +52,91 @@
 .ll-more summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
 .ll-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xl); }
 .ll-note summary { cursor: pointer; }
+.ll-range { position: sticky; top: 0; z-index: 5; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); margin-bottom: var(--cds-gap-md); }
+.ll-range-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); margin: 0 0 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ll-range input[type=range] { width: 100%; margin: 6px 0 2px; accent-color: var(--cds-accent, currentColor); height: 28px; }
+.ll-range-stops { display: grid; grid-template-columns: repeat(5, 1fr); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ll-range-stops span { text-align: center; padding: 2px 0; cursor: pointer; }
+.ll-range-stops span:first-child { text-align: left; }
+.ll-range-stops span:last-child { text-align: right; }
+.ll-range-stops span.ll-on { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ll-range-span { margin: 4px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ll-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ll-nav label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ll-select { flex: 1; font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 12px; min-height: 44px; }
+.ll-plan-bar { display: flex; height: 28px; border-radius: var(--cds-radius); overflow: hidden; margin: 8px 0 6px; }
+.ll-plan-bar span { display: block; height: 100%; }
+.ll-plan-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ll-plan-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.ll-over { color: var(--color-danger, #c0392b); }
+.ll { --ll-c-invest: #3b7dd8; --ll-c-save: #2e9e6b; --ll-c-bank: #9a8f80; --ll-c-spend: #d98c2b; }
 @media (max-width: 420px) { .ll-tiles { grid-template-columns: 1fr 1fr; } .ll-tiles .ll-tile:last-child { grid-column: 1 / -1; } }
 </style>
 
 <div class="ll">
+  <div class="ll-range" id="ll-range" data-embeddable>
+    <p class="ll-range-head"><label for="ll-range-input">Time frame for the dashboard</label><span>drag or tap a stop</span></p>
+    <input type="range" id="ll-range-input" min="0" max="4" step="1" value="1" aria-valuetext="30 days">
+    <div class="ll-range-stops" aria-hidden="true"><span data-stop="0">7 days</span><span data-stop="1" class="ll-on">30 days</span><span data-stop="2">90 days</span><span data-stop="3">6 months</span><span data-stop="4">All</span></div>
+    <p class="ll-range-span">Time and Apps: <b class="dash-skeleton" data-draw="rangeTime" data-source="range_time" data-field="span" data-row="0">—</b>. Spending: <b class="dash-skeleton" data-draw="rangeSpend" data-source="range_spend" data-field="span" data-row="0">—</b>.</p>
+  </div>
   <h1 class="ll-title" id="top">LifeLog</h1>
   <p class="ll-lede">Last time log: <b class="dash-skeleton" data-draw="lastEvent" data-source="time_summary" data-field="last_event" data-row="0">—</b> at <b class="dash-skeleton" data-draw="lastWhen" data-source="time_summary" data-field="last_when" data-row="0">—</b>. All times are Taipei time.</p>
   <div class="ll-bar">
     <button class="ll-btn" type="button" id="ll-refresh">Load new entries</button>
   </div>
 
-  <div class="ll-tabs" role="tablist" aria-label="LifeLog views">
-    <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" aria-controls="time" aria-selected="true">Time</button>
-    <button class="ll-tab" type="button" role="tab" id="ll-tab-apps" data-tab="apps" aria-controls="apps" aria-selected="false">Apps</button>
+  <div class="ll-nav">
+    <label for="ll-group">Section</label>
+    <select class="ll-select" id="ll-group" aria-label="Dashboard section">
+      <option value="time">Time</option>
+      <option value="sleep">Sleep</option>
+      <option value="money">Money</option>
+    </select>
+  </div>
+  <div class="ll-tabs" id="ll-subtabs" role="tablist" aria-label="Pages in this section">
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" data-group="time" aria-controls="time" aria-selected="true">Time</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-apps" data-tab="apps" data-group="time" aria-controls="apps" aria-selected="false">Apps</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-money" data-tab="money" data-group="money" aria-controls="money" aria-selected="false" hidden>Spending</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-ideal" data-tab="ideal" data-group="money" aria-controls="ideal" aria-selected="false" hidden>Ideal</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-subs" data-tab="subs" data-group="money" aria-controls="subs" aria-selected="false" hidden>Subscriptions</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-sleep" data-tab="sleep" data-group="sleep" aria-controls="sleep" aria-selected="false" hidden>Sleep</button>
   </div>
 
   <section id="time" role="tabpanel" aria-labelledby="ll-tab-time">
     <h2 class="ll-h2">Time</h2>
     <div class="ll-tiles" id="time-tiles" data-embeddable>
       <div class="ll-card ll-tile"><p class="ll-tile-label">Logs today</p><p class="ll-num dash-skeleton" data-draw="tToday" data-source="time_summary" data-field="entries_today" data-row="0">—</p></div>
-      <div class="ll-card ll-tile"><p class="ll-tile-label">Logs, last 7 days</p><p class="ll-num dash-skeleton" data-draw="t7" data-source="time_summary" data-field="entries_7d" data-row="0">—</p></div>
+      <div class="ll-card ll-tile"><p class="ll-tile-label">Logs in time frame</p><p class="ll-num dash-skeleton" data-draw="t7" data-source="time_summary" data-field="entries_range" data-row="0">—</p></div>
       <div class="ll-card ll-tile"><p class="ll-tile-label">Days with any log</p><p class="ll-num dash-skeleton" data-draw="tDays" data-source="time_summary" data-field="days_logged" data-row="0">—</p></div>
+    </div>
+
+    <div class="ll-card" id="time-sleep" data-embeddable>
+      <h3 class="ll-h3">Your days, midnight to midnight</h3>
+      <p class="ll-sub">One row per day for <b class="dash-skeleton" data-draw="slSpan" data-source="sleep_summary" data-field="chart_span" data-row="0">—</b>: sleep from your Garmin, then commute and work from your arrive and leave logs. Last night and your normal stay fixed; the average follows the time frame. A night the watch didn't record shows as a grey no data block, never as zero, and averages count only recorded nights.</p>
+      <div class="ll-tiles">
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Last night</p><p class="ll-num dash-skeleton" data-draw="slLastNight" data-source="sleep_summary" data-field="last_night_h" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="slLastNightDay" data-source="sleep_summary" data-field="last_night_day" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Average in time frame</p><p class="ll-num dash-skeleton" data-draw="slAvg" data-source="sleep_summary" data-field="avg_14" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="slCover" data-source="sleep_summary" data-field="cover_14" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Your normal since Apr 4</p><p class="ll-num dash-skeleton" data-draw="slBase" data-source="sleep_summary" data-field="baseline" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="slBaseN" data-source="sleep_summary" data-field="baseline_n" data-row="0">—</p></div>
+      </div>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="dayClock" data-source="sleep_days"></div>
+      <p class="ll-sub">Sleep comes from the Garmin export, which ends <b class="dash-skeleton" data-draw="slLast" data-source="sleep_summary" data-field="last_night" data-row="0">—</b>. Newer nights fill in once the Log Sleep Shortcut is running. Nights under 3 hours or over 12 hours, or with a wake-up between 3 PM and 3 AM, are usually the watch misreading a nap or a day off the wrist, so they're marked as looks off and left out of averages. Nothing is estimated or filled in.</p>
     </div>
 
     <div class="ll-card" id="time-worktime" data-embeddable>
       <h3 class="ll-h3">Work time</h3>
-      <p class="ll-sub">From arrive_work to leave_work on weekdays. Saturday and Sunday office time counts as Learning. Days missing either one count as 0.</p>
+      <p class="ll-sub">Today and this week stay as they are; the average, learning and the bars follow the time frame. From arrive_work to leave_work on weekdays. Saturday and Sunday office time counts as Learning. Days missing either one count as 0.</p>
       <div class="ll-tiles ll-tiles4">
         <div class="ll-card ll-tile"><p class="ll-tile-label">Today</p><p class="ll-num dash-skeleton" data-draw="wToday" data-source="work_summary" data-field="today" data-row="0">—</p></div>
         <div class="ll-card ll-tile"><p class="ll-tile-label">This week (from Mon)</p><p class="ll-num dash-skeleton" data-draw="wWeek" data-source="work_summary" data-field="week" data-row="0">—</p></div>
-        <div class="ll-card ll-tile"><p class="ll-tile-label">Average work day</p><p class="ll-num dash-skeleton" data-draw="wAvg" data-source="work_summary" data-field="avg" data-row="0">—</p></div>
-        <div class="ll-card ll-tile"><p class="ll-tile-label">Learning, last 14 days</p><p class="ll-num dash-skeleton" data-draw="wLearn" data-source="work_summary" data-field="learning_14d" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Average work day in time frame</p><p class="ll-num dash-skeleton" data-draw="wAvg" data-source="work_summary" data-field="avg" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Learning in time frame</p><p class="ll-num dash-skeleton" data-draw="wLearn" data-source="work_summary" data-field="learning_range" data-row="0">—</p></div>
       </div>
       <div class="ll-chart dash-skeleton" data-draw="workDays" data-source="work_by_day"></div>
     </div>
 
     <div class="ll-card" id="time-work" data-embeddable>
-      <h3 class="ll-h3">Work and commute, last 14 days</h3>
+      <h3 class="ll-h3">Work and commute in the time frame</h3>
       <p class="ll-sub">One bar per office day, built from leave_home, arrive_work, leave_work and arrive_home. The number is hours at work, or learning on weekends.</p>
       <div class="ll-chart ll-hbars dash-skeleton" data-draw="commute" data-source="work_commute"></div>
       <details class="ll-more">
@@ -98,12 +157,12 @@
     </div>
 
     <div class="ll-card" id="time-per-day" data-embeddable>
-      <h3 class="ll-h3">Logs per day, last 14 days</h3>
+      <h3 class="ll-h3">Logs per day in the time frame</h3>
       <div class="ll-chart dash-skeleton" data-draw="timeDays" data-source="time_by_day"></div>
     </div>
 
     <div class="ll-card" id="time-by-event" data-embeddable>
-      <h3 class="ll-h3">Hours by event, last 7 days</h3>
+      <h3 class="ll-h3">Hours by event in the time frame</h3>
       <p class="ll-sub">Time from each entry to the next one on the same day, counted under the earlier entry. The last entry of a day isn't counted.</p>
       <div class="ll-tablewrap">
         <table class="ll-table" data-source="time_by_event" data-row-key="event">
@@ -131,18 +190,18 @@
       <div class="ll-tiles" id="app-tiles" data-embeddable>
         <div class="ll-card ll-tile"><p class="ll-tile-label">App opens today</p><p class="ll-num dash-skeleton" data-draw="aToday" data-source="app_summary" data-field="opens_today" data-row="0">—</p></div>
         <div class="ll-card ll-tile"><p class="ll-tile-label">Apps opened today</p><p class="ll-num dash-skeleton" data-draw="aApps" data-source="app_summary" data-field="apps_today" data-row="0">—</p></div>
-        <div class="ll-card ll-tile"><p class="ll-tile-label">Most opened, 7 days</p><p class="ll-word dash-skeleton" data-draw="aTop" data-source="app_summary" data-field="top_app" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Most opened in time frame</p><p class="ll-word dash-skeleton" data-draw="aTop" data-source="app_summary" data-field="top_app" data-row="0">—</p></div>
       </div>
 
       <div class="ll-card" id="app-per-app" data-embeddable>
-        <h3 class="ll-h3">Opens per app, last 7 days</h3>
+        <h3 class="ll-h3">Opens per app in the time frame</h3>
         <p class="ll-sub">One bar per app, most opened first. Close, exit and quit entries aren't counted.</p>
         <div class="ll-chart ll-hbars dash-skeleton" data-draw="appBars" data-source="app_by_app"></div>
         <details class="ll-more">
           <summary>Show as a table</summary>
           <div class="ll-tablewrap">
             <table class="ll-table" data-source="app_by_app" data-row-key="app">
-              <thead><tr><th data-field="app">App</th><th class="ll-r" data-field="today">Today</th><th class="ll-r" data-field="last_7d">7 days</th><th class="ll-r" data-field="per_day">Per day</th></tr></thead>
+              <thead><tr><th data-field="app">App</th><th class="ll-r" data-field="today">Today</th><th class="ll-r" data-field="in_range">Time frame</th><th class="ll-r" data-field="per_day">Per day</th></tr></thead>
               <tbody data-draw="appRows"></tbody>
             </table>
           </div>
@@ -150,19 +209,282 @@
       </div>
 
       <div class="ll-card" id="app-per-day" data-embeddable>
-        <h3 class="ll-h3">App opens per day, last 14 days</h3>
+        <h3 class="ll-h3">App opens per day in the time frame</h3>
         <div class="ll-chart dash-skeleton" data-draw="appDays" data-source="app_by_day"></div>
       </div>
     </div>
   </section>
 
-  <details class="ll-note" id="money-note">
-    <summary>Adding money later</summary>
-    <p>When spending lands in the LifeLog Sheet (for example a money tab from e-invoice and bank exports), it becomes one more live source here and a third section beside Time and Apps: spend per day, spend by category, and the month against income.</p>
-  </details>
-</div>
+  <section id="money" role="tabpanel" aria-labelledby="ll-tab-money" hidden>
+    <h2 class="ll-h2">Spending</h2>
+    <p class="ll-sub">From your e-invoice receipts in the Sheet’s spend tab. Receipts arrive when you export them, so the newest week is the week of your latest receipt: <b class="dash-skeleton" data-draw="sLatest" data-source="spend_summary" data-field="latest_day" data-row="0">—</b>. The time frame counts back from that receipt. The three totals, the past 7 days and the latest week stay fixed; every chart from the monthly one down follows the time frame.</p>
+    <p class="ll-empty" id="ll-spend-empty" hidden>No receipts in the spend tab yet.</p>
+    <div id="ll-spend-body">
+      <div class="ll-tiles" id="spend-tiles" data-embeddable>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Latest week so far</p><p class="ll-num dash-skeleton" data-draw="sWeek" data-source="spend_summary" data-field="week_total" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Normal by this point</p><p class="ll-num dash-skeleton" data-draw="sNormal" data-source="spend_summary" data-field="week_normal" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Latest month so far</p><p class="ll-num dash-skeleton" data-draw="sMonth" data-source="spend_summary" data-field="month_total" data-row="0">—</p></div>
+      </div>
 
+      <p class="ll-sub">Tap any bar to see the shops and items behind it. Tap it again, or Close, to put it away.</p>
+
+      <div class="ll-card" id="spend-7d" data-embeddable>
+        <h3 class="ll-h3">Past 7 days, day by day</h3>
+        <p class="ll-sub">The 7 days up to your latest receipt, each split into buckets. Together: <b class="dash-skeleton" data-draw="s7Total" data-source="spend_summary" data-field="seven_total" data-row="0">—</b>.</p>
+        <div class="ll-chart ll-tap dash-skeleton" data-draw="sevenBars" data-source="spend_7d"></div>
+        <div class="ll-detail" data-draw="sevenDetail" data-source="spend spend_items"></div>
+      </div>
+
+      <div class="ll-card" id="spend-week" data-embeddable>
+        <h3 class="ll-h3">Latest week against your normal, by bucket</h3>
+        <p class="ll-sub">Bar: spent from Monday up to the latest receipt’s day. Line: your average for the same days over the 12 weeks before. The weekly glance is which bar runs past its line.</p>
+        <div class="ll-chart ll-tap ll-hbars dash-skeleton" data-draw="weekBars" data-source="spend_week"></div>
+        <div class="ll-detail" data-draw="weekDetail" data-source="spend spend_items"></div>
+        <details class="ll-more">
+          <summary>Show as a table</summary>
+          <div class="ll-tablewrap">
+            <table class="ll-table" data-source="spend_week" data-row-key="bucket">
+              <thead><tr><th data-field="bucket">Bucket</th><th class="ll-r" data-field="this_week">This week</th><th class="ll-r" data-field="normal">Normal</th><th class="ll-r" data-field="diff">Difference</th></tr></thead>
+              <tbody data-draw="weekRows"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div class="ll-card" id="spend-month" data-embeddable>
+        <h3 class="ll-h3">Spend by bucket, per month</h3>
+        <p class="ll-sub">Each bar is one month in the time frame, split into the five buckets. A month cut by the time frame, and the latest month, only count the days inside.</p>
+        <div class="ll-chart ll-tap dash-skeleton" data-draw="monthBars" data-source="spend_by_month"></div>
+        <div class="ll-detail" data-draw="monthDetail" data-source="spend spend_items"></div>
+        <details class="ll-more">
+          <summary>Show as a table</summary>
+          <div class="ll-tablewrap">
+            <table class="ll-table" data-source="spend_by_month" data-row-key="month">
+              <thead><tr><th data-field="month">Month</th><th class="ll-r" data-field="food">Food</th><th class="ll-r" data-field="essentials">Essentials</th><th class="ll-r" data-field="fun">Fun</th><th class="ll-r" data-field="learning">Learning</th><th class="ll-r" data-field="other">Other</th><th class="ll-r" data-field="total">Total</th></tr></thead>
+              <tbody data-draw="monthRows"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div class="ll-card" id="spend-tod" data-embeddable>
+        <h3 class="ll-h3">When in the day you spend</h3>
+        <p class="ll-sub">Morning 5 to 11, midday 11 to 2, afternoon 2 to 5, evening 5 to 9, night 9 to 5.</p>
+        <div class="ll-chart ll-tap ll-hbars dash-skeleton" data-draw="todBars" data-source="spend_by_tod"></div>
+        <div class="ll-detail" data-draw="todDetail" data-source="spend spend_items"></div>
+      </div>
+
+      <div class="ll-card" id="spend-daytype" data-embeddable>
+        <h3 class="ll-h3">Weekday or weekend</h3>
+        <p class="ll-sub">Average spent per calendar day, so the five weekdays and two weekend days compare fairly.</p>
+        <div class="ll-chart ll-tap ll-hbars dash-skeleton" data-draw="dayTypeBars" data-source="spend_by_daytype"></div>
+        <div class="ll-detail" data-draw="dayTypeDetail" data-source="spend spend_items"></div>
+      </div>
+
+      <div class="ll-card" id="spend-block" data-embeddable>
+        <h3 class="ll-h3">What you were doing when you spent</h3>
+        <p class="ll-sub">The calendar block, office time or logged block covering each receipt in the time frame, counting only from September 21, when your calendar starts. Receipts with nothing on the calendar show as No block.</p>
+        <div class="ll-chart ll-tap ll-hbars dash-skeleton" data-draw="blockBars" data-source="spend_by_block"></div>
+        <div class="ll-detail" data-draw="blockDetail" data-source="spend spend_items"></div>
+      </div>
+
+      <div class="ll-card" id="spend-meal" data-embeddable>
+        <h3 class="ll-h3">Food by meal</h3>
+        <p class="ll-sub">Food receipts only, sorted into a meal by the time on the receipt: breakfast 5:00 to 10:30, lunch 10:30 to 2:30, afternoon snack 2:30 to 5, dinner 5 to 9, late-night 9 to 5. A coffee run at 3 counts as afternoon snack.</p>
+        <div class="ll-chart ll-tap ll-hbars dash-skeleton" data-draw="mealBars" data-source="spend_by_meal"></div>
+        <div class="ll-detail" data-draw="mealDetail" data-source="spend spend_items"></div>
+        <div class="ll-tablewrap">
+          <table class="ll-table" data-source="spend_by_meal" data-row-key="meal">
+            <thead><tr><th data-field="meal">Meal</th><th class="ll-r" data-field="receipts">Receipts</th><th class="ll-r" data-field="amount">Total</th><th class="ll-r" data-field="avg">Average</th><th data-field="top_shop">Top shop</th></tr></thead>
+            <tbody data-draw="mealRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ll-card" id="spend-recent" data-embeddable>
+        <h3 class="ll-h3">Latest receipts in the time frame</h3>
+        <div class="ll-tablewrap">
+          <table class="ll-table" data-source="spend" data-row-key="id">
+            <thead><tr><th data-field="day">Day</th><th data-field="merchant">Shop</th><th data-field="bucket">Bucket</th><th data-field="block">Block</th><th class="ll-r" data-field="amount">NT$</th></tr></thead>
+            <tbody data-draw="spendRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ideal" role="tabpanel" aria-labelledby="ll-tab-ideal" hidden>
+    <h2 class="ll-h2">Ideal spending</h2>
+    <p class="ll-sub">A suggested plan for a month, and how your receipts compare with it, this month, this week, and month by month and week by week across the time frame. Receipt numbers come from the spend tab, the same as on Spending.</p>
+
+    <div class="ll-card" id="ideal-plan" data-embeddable>
+      <h3 class="ll-h3">The plan for a month</h3>
+      <p class="ll-sub">Your take-home pay of <b>NT$50,000</b> a month, split four ways. These are example figures: set your own in <code>LL_IDEAL</code> in the script.</p>
+      <div class="ll-plan-bar" role="img" aria-label="NT$50,000 split: investing 15,000, cash savings 10,000, bills paid by bank transfer 5,000, receipt spending 20,000">
+        <span style="width:30%;background:var(--ll-c-invest)"></span><span style="width:20%;background:var(--ll-c-save)"></span><span style="width:10%;background:var(--ll-c-bank)"></span><span style="width:40%;background:var(--ll-c-spend)"></span>
+      </div>
+      <div class="ll-plan-legend"><span><i style="background:var(--ll-c-invest)"></i>Investing NT$15,000</span><span><i style="background:var(--ll-c-save)"></i>Cash savings NT$10,000</span><span><i style="background:var(--ll-c-bank)"></i>Bank-paid bills NT$5,000</span><span><i style="background:var(--ll-c-spend)"></i>Receipts NT$20,000</span></div>
+      <ul class="ll-sub">
+        <li><b>Investing:</b> money moved to a brokerage each month. Not spending.</li>
+        <li><b>Cash savings:</b> a cash cushion, for example about 3 months of spending, before investing more.</li>
+        <li><b>Bank-paid bills:</b> transfers that never make a receipt, like utilities or paying friends back. Not tracked here yet.</li>
+        <li><b>Receipts:</b> the receipt budget, split across the five buckets below.</li>
+      </ul>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="ideal_plan" data-row-key="bucket">
+          <thead><tr><th data-field="bucket">Bucket</th><th class="ll-r" data-field="month_target">Per month</th><th class="ll-r" data-field="week_target">Per week</th><th class="ll-r" data-field="normal">Your normal</th><th data-field="why">Why</th></tr></thead>
+          <tbody data-draw="idealPlanRows"></tbody>
+        </table>
+      </div>
+      <p class="ll-sub">Your normal is the average month over <b class="dash-skeleton" data-draw="idealNormalSpan" data-source="ideal_summary" data-field="normal_span" data-row="0">—</b>, the last three full months of receipts. Per week is the monthly number times 12, divided by 52. Tell me any number you'd rather have and I'll change it.</p>
+    </div>
+
+    <div class="ll-card" id="ideal-month" data-embeddable>
+      <h3 class="ll-h3">This month against the plan</h3>
+      <p class="ll-sub">Bar: spent so far in <b class="dash-skeleton" data-draw="idealMonthSpan" data-source="ideal_summary" data-field="month_span" data-row="0">—</b>. Line: where the plan says you'd be by that day. A bar past its line is running ahead of the plan. Bills land in lumps, so essentials swing the most.</p>
+      <div class="ll-tiles">
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Spent this month</p><p class="ll-num dash-skeleton" data-draw="idealMonthSpent" data-source="ideal_summary" data-field="month_spent" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Plan by this day</p><p class="ll-num dash-skeleton" data-draw="idealMonthPace" data-source="ideal_summary" data-field="month_pace" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Left for the month</p><p class="ll-num dash-skeleton" data-draw="idealMonthLeft" data-source="ideal_summary" data-field="month_left" data-row="0">—</p></div>
+      </div>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="idealMonthBars" data-source="ideal_month_now"></div>
+    </div>
+
+    <div class="ll-card" id="ideal-week" data-embeddable>
+      <h3 class="ll-h3">This week against the plan</h3>
+      <p class="ll-sub">Bar: spent from Monday to <b class="dash-skeleton" data-draw="idealWeekSpan" data-source="ideal_summary" data-field="week_span" data-row="0">—</b>. Line: the weekly plan for the days so far.</p>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="idealWeekBars" data-source="ideal_week_now"></div>
+    </div>
+
+    <div class="ll-card" id="ideal-months" data-embeddable>
+      <h3 class="ll-h3">Month by month in the time frame</h3>
+      <p class="ll-sub">Bar: receipts in the month. Line: the monthly plan, cut down for a month the time frame only partly covers.</p>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="idealMonthsBars" data-source="ideal_months"></div>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="ideal_months" data-row-key="month">
+          <thead><tr><th data-field="month">Month</th><th class="ll-r" data-field="spent">Spent</th><th class="ll-r" data-field="plan">Plan</th><th class="ll-r" data-field="diff">Over or under</th><th data-field="worst">Most over</th></tr></thead>
+          <tbody data-draw="idealMonthsRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ll-card" id="ideal-weeks" data-embeddable>
+      <h3 class="ll-h3">Week by week in the time frame</h3>
+      <p class="ll-sub">Weeks run Monday to Sunday. Bar: receipts in the week. Line: the weekly plan, cut down for a part week.</p>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="idealWeeksBars" data-source="ideal_weeks"></div>
+      <p class="ll-sub dash-skeleton" data-draw="idealWeeksNote" data-source="ideal_summary" data-field="weeks_note" data-row="0">—</p>
+    </div>
+  </section>
+  <section id="subs" role="tabpanel" aria-labelledby="ll-tab-subs" hidden>
+    <h2 class="ll-h2">Subscriptions</h2>
+    <p class="ll-sub">Charges that repeat, found in your mail on Dec 18 2026: payment summaries, invoices, renewal notices, bill mails and cancellation mails. None of your e-invoice receipts look like a subscription. These are detected, not confirmed, so tell me anything that's wrong or missing. Ended ones are listed apart and left out of the totals.</p>
+
+    <div class="ll-card" id="subs-totals" data-embeddable>
+      <h3 class="ll-h3">What they cost a month</h3>
+      <div class="ll-tiles">
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Billed in NT$</p><p class="ll-num dash-skeleton" data-draw="subsNt" data-source="subs_summary" data-field="nt_month" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Billed in US$</p><p class="ll-num dash-skeleton" data-draw="subsUs" data-source="subs_summary" data-field="us_month" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">All together, about</p><p class="ll-num dash-skeleton" data-draw="subsAll" data-source="subs_summary" data-field="all_month" data-row="0">—</p></div>
+      </div>
+      <p class="ll-sub">All together turns US$ into NT$ at <b data-draw="subsRate">—</b> to the dollar, my round guess and not your card's rate. AWS and the phone bill change month to month, so their typical month is used. ELTA.TV bills every 3 months, so a third of it counts per month. Next charge: <b class="dash-skeleton" data-draw="subsNextName" data-source="subs_summary" data-field="next_name" data-row="0">—</b> on <b class="dash-skeleton" data-draw="subsNextDate" data-source="subs_summary" data-field="next_date" data-row="0">—</b>.</p>
+    </div>
+
+    <div class="ll-card" id="subs-list" data-embeddable>
+      <h3 class="ll-h3">Active subscriptions</h3>
+      <p class="ll-sub">Next expected is worked out from the last charge and how often it repeats.</p>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="subs_rows" data-row-key="name">
+          <thead><tr><th data-field="name">Name</th><th data-field="bucket">Bucket</th><th class="ll-r" data-field="typical">Typical charge</th><th data-field="cadence">How often</th><th data-field="last_charge">Last charge</th><th data-field="next_expected">Next expected</th><th data-field="paid_with">Paid with</th><th data-field="note">Notes</th></tr></thead>
+          <tbody data-draw="subsRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ll-card" id="subs-ended" data-embeddable>
+      <h3 class="ll-h3">Ended</h3>
+      <p class="ll-sub">Cancelled or expired, from the mail those services sent. Not counted in the totals above.</p>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="subs_ended" data-row-key="name">
+          <thead><tr><th data-field="name">Name</th><th data-field="bucket">Bucket</th><th class="ll-r" data-field="typical">Last known price</th><th data-field="cadence">How often</th><th data-field="ended">Ended</th><th data-field="note">Notes</th></tr></thead>
+          <tbody data-draw="subsEndedRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ll-card" id="subs-blind" data-embeddable>
+      <h3 class="ll-h3">What this can't see</h3>
+      <ul class="ll-sub">
+        <li>App Store or Google Play subscriptions that send no mail to this inbox.</li>
+        <li>Charges that only show on card statements, since most older statement PDFs are locked.</li>
+        <li>Repeating payments made with LINE Pay or cash, and anything billed to another email address.</li>
+      </ul>
+    </div>
+  </section>
+  <section id="sleep" role="tabpanel" aria-labelledby="ll-tab-sleep" hidden>
+    <h2 class="ll-h2">Sleep</h2>
+    <p class="ll-sub">From your Garmin, one row per night in the Sheet’s sleep tab, where the night is the date you woke up. The time frame ends today: <b class="dash-skeleton" data-draw="spSpan" data-source="sleep_insight" data-field="span" data-row="0">—</b>. Only recorded nights count. Nights the watch missed are shown as gaps and never estimated. Nights under 3 or over 12 hours, or with a wake-up between 3 PM and 3 AM (usually a nap or a misread), are left out as likely watch errors.</p>
+
+    <div class="ll-card" id="sleep-tiles" data-embeddable>
+      <div class="ll-tiles ll-tiles4">
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Average sleep</p><p class="ll-num dash-skeleton" data-draw="spAvg" data-source="sleep_insight" data-field="avg" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="spCount" data-source="sleep_insight" data-field="count" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Typical bedtime</p><p class="ll-num dash-skeleton" data-draw="spBed" data-source="sleep_insight" data-field="bed" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="spBedSd" data-source="sleep_insight" data-field="bed_spread" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Typical wake-up</p><p class="ll-num dash-skeleton" data-draw="spWake" data-source="sleep_insight" data-field="wake" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="spWakeSd" data-source="sleep_insight" data-field="wake_spread" data-row="0">—</p></div>
+        <div class="ll-card ll-tile"><p class="ll-tile-label">Sleep score</p><p class="ll-num dash-skeleton" data-draw="spScore" data-source="sleep_insight" data-field="score" data-row="0">—</p><p class="ll-tile-label dash-skeleton" data-draw="spStages" data-source="sleep_insight" data-field="stages" data-row="0">—</p></div>
+      </div>
+    </div>
+
+    <div class="ll-card" id="sleep-window" data-embeddable>
+      <h3 class="ll-h3">Bedtime and wake-up, night by night</h3>
+      <p class="ll-sub">Each bar runs from when you fell asleep (top) to when you woke up (bottom). The dashed lines are your typical bedtime and wake-up in the time frame. The strip underneath shows every day: filled for a recorded night, grey for no data.</p>
+      <div class="ll-chart dash-skeleton" data-draw="sleepWindow" data-source="sleep_nights"></div>
+    </div>
+
+    <div class="ll-card" id="sleep-bedtime" data-embeddable>
+      <h3 class="ll-h3">How your bedtime shapes the night</h3>
+      <p class="ll-sub">Recorded nights in the time frame, grouped by when you fell asleep. Bars show hours asleep; the label adds your typical wake-up for that group.</p>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="bedGroupBars" data-source="sleep_by_bedtime"></div>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="sleep_by_bedtime" data-row-key="group">
+          <thead><tr><th data-field="group">Fell asleep</th><th class="ll-r" data-field="nights">Nights</th><th class="ll-r" data-field="asleep">Asleep</th><th class="ll-r" data-field="wake">Wake-up</th><th class="ll-r" data-field="score">Score</th></tr></thead>
+          <tbody data-draw="bedGroupRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ll-card" id="sleep-compare" data-embeddable>
+      <h3 class="ll-h3">Weekdays, weekends, and the move</h3>
+      <p class="ll-sub">Weekday and weekend rows follow the time frame (a weekend night is one that ends on a Saturday or Sunday morning). The US and Taiwan rows always cover the whole history, split at your move on Apr 4, 2026.</p>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="sleep_compare" data-row-key="group">
+          <thead><tr><th data-field="group">Nights</th><th class="ll-r" data-field="nights">Recorded</th><th class="ll-r" data-field="asleep">Asleep</th><th class="ll-r" data-field="bed">Bedtime</th><th class="ll-r" data-field="wake">Wake-up</th><th class="ll-r" data-field="score">Score</th></tr></thead>
+          <tbody data-draw="compareRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ll-card" id="sleep-months" data-embeddable>
+      <h3 class="ll-h3">Month by month</h3>
+      <p class="ll-sub">Months in the time frame, newest first. Recorded counts nights with usable data out of the days in that month that fall inside the time frame, so you can see where the gaps are.</p>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="sleep_months" data-row-key="month">
+          <thead><tr><th data-field="month">Month</th><th class="ll-r" data-field="recorded">Recorded</th><th class="ll-r" data-field="asleep">Asleep</th><th class="ll-r" data-field="bed">Bedtime</th><th class="ll-r" data-field="wake">Wake-up</th><th class="ll-r" data-field="score">Score</th><th class="ll-r" data-field="deep">Deep</th><th class="ll-r" data-field="rem">REM</th></tr></thead>
+          <tbody data-draw="monthRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
 <script>
+// Time frame (top slider). A client-side setting: no query names it, so changing it re-runs only the calcs below.
+const LL_RANGES = [{ v: '7', days: 7, label: '7 days' }, { v: '30', days: 30, label: '30 days' }, { v: '90', days: 90, label: '90 days' }, { v: '180', days: 182, label: '6 months' }, { v: 'all', days: 0, label: 'All' }];
+const llRange = () => { let v; try { v = String(((dash.params && dash.params()) || {}).range || '30'); } catch (e) { v = '30'; } return LL_RANGES.find((r) => r.v === v) || LL_RANGES[1]; };
+const llDayOf = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
+const llShift = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+// Window ending on `to`; 'All' starts at `first`.
+const llWin = (to, first) => { const r = llRange(); const from = r.days ? llShift(to, 1 - r.days) : (first || to); const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1; return { from, to, days, label: r.label }; };
+const llTimeWin = (rows) => llWin(llDayOf(Date.now()), rows && rows.length ? rows.reduce((m, r) => (r.day && r.day < m ? r.day : m), rows[0].day) : null);
+const llDayList = (w) => { const out = []; for (let d = w.from; d <= w.to; d = llShift(d, 1)) out.push(d); return out; };
+
 dash.loader('time', { description: 'Turns the Sheet range into rows: first row is the header, times become Taipei date and clock (logged_at, or received_at when logged_at is unreadable), and a date stuck to the front of the event name is removed.', fn: ({answer}) => {
   if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
   const a = (answer && answer.values) ? answer : ((answer && answer.content) || {});
@@ -275,14 +597,14 @@ dash.loader('app', { description: 'Turns the Sheet range into rows: first row is
 dash.calc('time_summary', {
   inputs: ['time'],
   title: 'Time log summary',
-  description: 'Logs today and in the last 7 days (Taipei dates), days with any log, and the latest entry.',
+  description: 'Logs today and in the chosen time frame (Taipei dates, ending today), days with any log, and the latest entry.',
   fn: (time) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const now = Date.now(), today = day(now), weekAgo = day(now - 6 * 864e5);
+    const now = Date.now(), today = day(now), weekAgo = llTimeWin(time).from;
     const last = time.length ? time[time.length - 1] : null;
     return [{
       entries_today: time.filter((r) => r.day === today).length,
-      entries_7d: time.filter((r) => r.day >= weekAgo && r.day <= today).length,
+      entries_range: time.filter((r) => r.day >= weekAgo && r.day <= today).length,
       days_logged: new Set(time.map((r) => r.day)).size,
       last_event: last ? last.event : 'none yet',
       last_when: last ? last.when : 'none yet',
@@ -293,25 +615,19 @@ dash.calc('time_summary', {
 dash.calc('time_by_day', {
   inputs: ['time'],
   title: 'Time logs per day',
-  description: 'Number of Log Event entries on each of the last 14 Taipei days.',
+  description: 'Number of Log Event entries on each Taipei day of the chosen time frame, ending today.',
   fn: (time) => {
-    const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const out = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = day(Date.now() - i * 864e5);
-      out.push({ day: d, entries: time.filter((r) => r.day === d).length });
-    }
-    return out;
+    const n = new Map(); time.forEach((r) => n.set(r.day, (n.get(r.day) || 0) + 1));
+    return llDayList(llTimeWin(time)).map((d) => ({ day: d, entries: n.get(d) || 0 }));
   },
 });
 
 dash.calc('time_by_event', {
   inputs: ['time'],
-  title: 'Hours by event, last 7 days',
-  description: 'For each entry, the time until the next entry on the same day, added up under the earlier entry’s event. The last entry of each day adds nothing.',
+  title: 'Hours by event in the time frame',
+  description: 'For each entry in the chosen time frame, the time until the next entry on the same day, added up under the earlier entry’s event. The last entry of each day adds nothing.',
   fn: (time) => {
-    const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const from = day(Date.now() - 6 * 864e5);
+    const from = llTimeWin(time).from;
     const rows = time.filter((r) => r.day >= from).slice().sort((a, b) => a.ts - b.ts);
     const by = new Map();
     rows.forEach((r, i) => {
@@ -328,31 +644,31 @@ dash.calc('time_by_event', {
 dash.calc('app_by_app', {
   inputs: ['app'],
   title: 'Opens per app',
-  description: 'Log App entries per app, today and over the last 7 Taipei days, leaving out entries whose action is close, exit or quit.',
+  description: 'Log App entries per app, today and over the chosen time frame (Taipei days, ending today), leaving out entries whose action is close, exit or quit. Per day divides by the days in the time frame.',
   fn: (app) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const today = day(Date.now()), from = day(Date.now() - 6 * 864e5);
+    const win = llTimeWin(app), today = day(Date.now()), from = win.from;
     const opens = app.filter((r) => !/close|exit|quit/i.test(r.action || ''));
     const by = new Map();
     opens.forEach((r) => {
-      const e = by.get(r.app) || { app: r.app, today: 0, last_7d: 0 };
+      const e = by.get(r.app) || { app: r.app, today: 0, in_range: 0 };
       if (r.day === today) e.today += 1;
-      if (r.day >= from && r.day <= today) e.last_7d += 1;
+      if (r.day >= from && r.day <= today) e.in_range += 1;
       by.set(r.app, e);
     });
-    return [...by.values()].filter((e) => e.last_7d > 0)
-      .map((e) => ({ ...e, per_day: Math.round((e.last_7d / 7) * 10) / 10 }))
-      .sort((a, b) => b.last_7d - a.last_7d || b.today - a.today);
+    return [...by.values()].filter((e) => e.in_range > 0)
+      .map((e) => ({ ...e, per_day: Math.round((e.in_range / Math.max(1, win.days)) * 10) / 10 }))
+      .sort((a, b) => b.in_range - a.in_range || b.today - a.today);
   },
 });
 
 dash.calc('app_summary', {
   inputs: ['app'],
   title: 'App log summary',
-  description: 'App opens today, how many different apps, and the most opened app over the last 7 days (close, exit and quit entries left out).',
+  description: 'App opens today, how many different apps, and the most opened app over the chosen time frame (close, exit and quit entries left out).',
   fn: (app) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const today = day(Date.now()), from = day(Date.now() - 6 * 864e5);
+    const today = day(Date.now()), from = llTimeWin(app).from;
     const opens = app.filter((r) => !/close|exit|quit/i.test(r.action || ''));
     const t = opens.filter((r) => r.day === today);
     const counts = new Map();
@@ -365,26 +681,20 @@ dash.calc('app_summary', {
 dash.calc('app_by_day', {
   inputs: ['app'],
   title: 'App opens per day',
-  description: 'Log App entries on each of the last 14 Taipei days, leaving out close, exit and quit.',
+  description: 'Log App entries on each Taipei day of the chosen time frame, ending today, leaving out close, exit and quit.',
   fn: (app) => {
-    const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const opens = app.filter((r) => !/close|exit|quit/i.test(r.action || ''));
-    const out = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = day(Date.now() - i * 864e5);
-      out.push({ day: d, opens: opens.filter((r) => r.day === d).length });
-    }
-    return out;
+    const n = new Map(); app.filter((r) => !/close|exit|quit/i.test(r.action || '')).forEach((r) => n.set(r.day, (n.get(r.day) || 0) + 1));
+    return llDayList(llTimeWin(app)).map((d) => ({ day: d, opens: n.get(d) || 0 }));
   },
 });
 
 dash.calc('work_commute', {
   inputs: ['time'],
   title: 'Work and commute per day',
-  description: 'For each day with arrive_work or leave_work in the last 14 Taipei days: commute in is arrive_work minus the last leave_home in the 4 hours before it; work is leave_work minus arrive_work on weekdays (learning on Saturday and Sunday); commute home is the first arrive_home within 6 hours after leave_work minus leave_work. Minutes; blank when a timestamp is missing.',
+  description: 'For each day with arrive_work or leave_work in the chosen time frame (Taipei days, ending today): commute in is arrive_work minus the last leave_home in the 4 hours before it; work is leave_work minus arrive_work on weekdays (learning on Saturday and Sunday); commute home is the first arrive_home within 6 hours after leave_work minus leave_work. Minutes; blank when a timestamp is missing.',
   fn: (time) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
-    const from = day(Date.now() - 13 * 864e5);
+    const from = llTimeWin(time).from;
     const key = (r) => String(r.event || '').toLowerCase().trim().replace(/[ -]+/g, '_');
     const ev = time.slice().sort((a, b) => a.ts - b.ts).map((r) => ({ ts: r.ts, day: r.day, k: key(r) }));
     const days = new Map();
@@ -418,7 +728,7 @@ dash.calc('work_commute', {
 dash.calc('work_by_day', {
   inputs: ['time'],
   title: 'Work hours per day',
-  description: 'For each of the last 14 Taipei days: hours from the first arrive_work of the day to the first leave_work after it (within 16 hours). Weekday hours are work; Saturday and Sunday hours are learning. 0 when either is missing.',
+  description: 'For each Taipei day of the chosen time frame, ending today: hours from the first arrive_work of the day to the first leave_work after it (within 16 hours). Weekday hours are work; Saturday and Sunday hours are learning. 0 when either is missing.',
   fn: (time) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
     const key = (r) => String(r.event || '').toLowerCase().trim().replace(/[ -]+/g, '_');
@@ -430,12 +740,11 @@ dash.calc('work_by_day', {
       if (lw) worked.set(e.day, (lw.ts - e.ts) / 3600e3);
     });
     const out = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = day(Date.now() - i * 864e5);
+    llDayList(llTimeWin(time)).forEach((d) => {
       const h = worked.get(d), wk = [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
       const r1 = (v) => Math.round(v * 10) / 10;
       out.push({ day: d, hours: h == null || wk ? 0 : r1(h), learning: h == null || !wk ? 0 : r1(h), logged: h != null && !wk });
-    }
+    });
     return out;
   },
 });
@@ -443,7 +752,7 @@ dash.calc('work_by_day', {
 dash.calc('work_summary', {
   inputs: ['time'],
   title: 'Work time summary',
-  description: 'Hours at work today, this week (Monday to today, Taipei), the average over weekdays in the last 14 with both arrive_work and leave_work, and learning hours (Saturday and Sunday office time) in the last 14 days.',
+  description: 'Hours at work today, this week (Monday to today, Taipei), the average over weekdays in the chosen time frame with both arrive_work and leave_work, and learning hours (Saturday and Sunday office time) in the time frame.',
   fn: (time) => {
     const day = (t) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
     const key = (r) => String(r.event || '').toLowerCase().trim().replace(/[ -]+/g, '_');
@@ -455,7 +764,7 @@ dash.calc('work_summary', {
       if (lw) worked.set(e.day, (lw.ts - e.ts) / 3600e3);
     });
     const dow = (new Date(Date.now() + 8 * 3600e3).getUTCDay() + 6) % 7;
-    const today = day(Date.now()), monday = day(Date.now() - dow * 864e5), from = day(Date.now() - 13 * 864e5);
+    const today = day(Date.now()), monday = day(Date.now() - dow * 864e5), from = llTimeWin(time).from;
     const f = (h) => h.toFixed(1) + ' h';
     let week = 0, learn = 0; const recent = [];
     const weekend = (d) => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
@@ -467,7 +776,7 @@ dash.calc('work_summary', {
     });
     const avg = recent.length ? recent.reduce((a, h) => a + h, 0) / recent.length : 0;
     const todayH = worked.has(today) && !weekend(today) ? f(worked.get(today)) : (weekend(today) ? 'weekend' : 'not yet');
-    return [{ today: todayH, week: f(week), avg: recent.length ? f(avg) : 'none yet', days: recent.length, learning_14d: f(learn) }];
+    return [{ today: todayH, week: f(week), avg: recent.length ? f(avg) : 'none yet', days: recent.length, learning_range: f(learn) }];
   },
 });
 
@@ -506,7 +815,7 @@ window.LL = {
     const max = d3.max(rows, (r) => r[yKey]) || 1;
     const y = d3.scaleLinear().domain([0, max]).range([h - m.b, m.t]);
     const svg = d3.select(el).insert('svg', ':first-child').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h)
-      .attr('role', 'img').attr('aria-label', `${unit} per day for the last ${rows.length} days`);
+      .attr('role', 'img').attr('aria-label', `${unit} per day over ${rows.length} days`);
     const every = Math.ceil(rows.length / Math.max(2, Math.floor(w / 56)));
     svg.append('g').attr('transform', `translate(0,${h - m.b})`)
       .call(d3.axisBottom(x).tickSizeOuter(0).tickValues(rows.filter((_, i) => (rows.length - 1 - i) % every === 0).map((r) => r.day)).tickFormat((d) => d.slice(5).replace('-', '/')));
@@ -520,7 +829,7 @@ window.LL = {
         tip.style.left = Math.min(Math.max(0, bx - 40), el.clientWidth - 140) + 'px'; tip.style.top = '0px';
       })
       .on('pointerleave', () => { tip.hidden = true; });
-    svg.append('g').selectAll('text').data(rows.filter((r) => r[yKey] > 0)).join('text').attr('class', 'll-val')
+    svg.append('g').selectAll('text').data(rows.length > 31 ? [] : rows.filter((r) => r[yKey] > 0)).join('text').attr('class', 'll-val')
       .attr('x', (r) => x(r.day) + x.bandwidth() / 2).attr('y', (r) => y(r[yKey]) - 3).attr('text-anchor', 'middle').text((r) => r[yKey]);
   },
 };
@@ -528,7 +837,7 @@ window.LL = {
 dash.draw('lastEvent', LL.text('time_summary', 'last_event'));
 dash.draw('lastWhen', LL.text('time_summary', 'last_when'));
 dash.draw('tToday', LL.text('time_summary', 'entries_today'));
-dash.draw('t7', LL.text('time_summary', 'entries_7d'));
+dash.draw('t7', LL.text('time_summary', 'entries_range'));
 dash.draw('tDays', LL.text('time_summary', 'days_logged'));
 dash.draw('aToday', LL.text('app_summary', 'opens_today'));
 dash.draw('aApps', LL.text('app_summary', 'apps_today'));
@@ -542,7 +851,7 @@ dash.draw('timeDays', (el) => {
 dash.draw('wToday', LL.text('work_summary', 'today'));
 dash.draw('wWeek', LL.text('work_summary', 'week'));
 dash.draw('wAvg', LL.text('work_summary', 'avg'));
-dash.draw('wLearn', LL.text('work_summary', 'learning_14d'));
+dash.draw('wLearn', LL.text('work_summary', 'learning_range'));
 dash.draw('workDays', (el) => {
   const s = dash.data('work_by_day');
   if (!LL.state(el, s)) return;
@@ -553,36 +862,36 @@ dash.draw('appBars', (el) => {
   if (!LL.state(el, s)) return;
   el.replaceChildren();
   const rows = s.data || [];
-  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No app opens in the last 7 days.'; el.appendChild(p); return; }
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No app opens in the time frame.'; el.appendChild(p); return; }
   const tip = LL.tip(el);
   const w = Math.max(260, LL.width(el)), row = 24, m = { t: 4, r: 34, b: 4 };
   const lw = Math.min(140, Math.round(w * 0.36));
   const h = m.t + m.b + rows.length * row;
-  const max = d3.max(rows, (r) => r.last_7d) || 1;
+  const max = d3.max(rows, (r) => r.in_range) || 1;
   const x = d3.scaleLinear().domain([0, max]).range([lw + 8, w - m.r]);
   const y = d3.scaleBand().domain(rows.map((r) => r.app)).range([m.t, h - m.b]).padding(0.25);
   const svg = d3.select(el).insert('svg', ':first-child').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h)
-    .attr('role', 'img').attr('aria-label', `Opens per app over the last 7 days, ${rows.length} apps`);
+    .attr('role', 'img').attr('aria-label', `Opens per app in the time frame, ${rows.length} apps`);
   const short = (t) => { const n = Math.max(4, Math.floor(lw / 7)); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-label')
     .attr('x', lw).attr('y', (r) => y(r.app) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => short(r.app));
   const show = (ev, r) => {
-    tip.hidden = false; tip.textContent = `${r.app}: ${r.last_7d} in 7 days, ${r.today} today`;
+    tip.hidden = false; tip.textContent = `${r.app}: ${r.in_range} in the time frame, ${r.today} today`;
     tip.style.left = Math.min(lw, Math.max(0, el.clientWidth - 200)) + 'px'; tip.style.top = Math.max(0, (y(r.app) / h) * el.clientHeight - 30) + 'px';
   };
   svg.append('g').selectAll('rect').data(rows).join('rect')
     .attr('x', x(0)).attr('y', (r) => y(r.app)).attr('height', y.bandwidth())
-    .attr('width', (r) => Math.max(2, x(r.last_7d) - x(0))).attr('rx', 2).style('fill', dash.colors[0])
+    .attr('width', (r) => Math.max(2, x(r.in_range) - x(0))).attr('rx', 2).style('fill', dash.colors[0])
     .on('pointerenter pointermove', show).on('pointerleave', () => { tip.hidden = true; });
   svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-val')
-    .attr('x', (r) => x(r.last_7d) + 4).attr('y', (r) => y(r.app) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => r.last_7d);
+    .attr('x', (r) => x(r.in_range) + 4).attr('y', (r) => y(r.app) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => r.in_range);
 });
 dash.draw('commute', (el) => {
   const s = dash.data('work_commute');
   if (!LL.state(el, s)) return;
   el.replaceChildren();
   const rows = (s.data || []).slice().reverse();
-  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No arrive_work or leave_work entries in the last 14 days.'; el.appendChild(p); return; }
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No arrive_work or leave_work entries in the time frame.'; el.appendChild(p); return; }
   const parts = [['to_work_min', 'Commute in'], ['work_min', 'At work'], ['learn_min', 'Learning'], ['home_min', 'Commute home']];
   const col = (i) => dash.colors[[1, 0, 3, 2][i]];
   const hm = (m) => (m == null ? 'not logged' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm');
@@ -590,7 +899,7 @@ dash.draw('commute', (el) => {
   parts.forEach((p, i) => { const sp = document.createElement('span'); const sw = document.createElement('i'); sw.style.background = col(i); sp.appendChild(sw); sp.appendChild(document.createTextNode(p[1])); legend.appendChild(sp); });
   el.appendChild(legend);
   const tip = LL.tip(el);
-  const w = Math.max(260, LL.width(el)), row = 30, lw = 46, m = { t: 4, r: 52, b: 4 };
+  const w = Math.max(260, LL.width(el)), row = rows.length > 20 ? 20 : 30, lw = 46, m = { t: 4, r: 52, b: 4 };
   const h = m.t + m.b + rows.length * row;
   const total = (r) => parts.reduce((a, p) => a + (r[p[0]] || 0), 0);
   const max = Math.max(60, d3.max(rows, total) || 0);
@@ -673,7 +982,7 @@ dash.draw('eventRows', (tb) => {
   if (s.status === 'loading') return msg('Loading…');
   if (s.status === 'error') return msg('Couldn’t load this.');
   if (s.status !== 'ok') return msg('—');
-  if (!s.data.length) return msg('No entries in the last 7 days.');
+  if (!s.data.length) return msg('No entries in the time frame.');
   s.data.forEach((r) => {
     const tr = tb.insertRow();
     tr.insertCell().textContent = r.event;
@@ -705,11 +1014,11 @@ dash.draw('appRows', (tb) => {
   if (s.status === 'loading') return msg('Loading…');
   if (s.status === 'error') return msg('Couldn’t load this.');
   if (s.status !== 'ok') return msg('—');
-  if (!s.data.length) return msg('No app opens in the last 7 days.');
+  if (!s.data.length) return msg('No app opens in the time frame.');
   s.data.forEach((r) => {
     const tr = tb.insertRow();
     tr.insertCell().textContent = r.app;
-    [r.today, r.last_7d, r.per_day.toFixed(1)].forEach((v) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = v; });
+    [r.today, r.in_range, r.per_day.toFixed(1)].forEach((v) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = v; });
   });
 });
 
@@ -720,16 +1029,1070 @@ dash.onData(() => {
   document.querySelectorAll('#ll-app-body').forEach((n) => { n.hidden = empty; });
 });
 
+
+const LL_BUCKETS = ['food', 'essentials', 'fun', 'learning', 'other'];
+const LL_NT = (v) => 'NT$' + Math.round(v || 0).toLocaleString('en-US');
+const LL_MEALS = ['breakfast', 'lunch', 'afternoon snack', 'dinner', 'late-night'];
+const llMealAt = (clock) => { const [h, m] = String(clock || '00:00').split(':').map(Number); const t = h * 60 + m; return t >= 300 && t < 630 ? 'breakfast' : t >= 630 && t < 870 ? 'lunch' : t >= 870 && t < 1020 ? 'afternoon snack' : t >= 1020 && t < 1260 ? 'dinner' : 'late-night'; };
+const llSpendWin = (spend) => (spend.length ? llWin(spend[spend.length - 1].day, spend[0].day) : { from: '', to: '', days: 0, label: llRange().label });
+const llInWin = (spend) => { const w = llSpendWin(spend); return { rows: spend.filter((r) => r.day >= w.from && r.day <= w.to), from: w.from, to: w.to, days: w.days }; };
+
+dash.loader('spend', { description: 'Turns the spend tab into receipts: first row is the header; keeps rows marked counted that are purchases; date and time become a Taipei day and clock.', fn: ({answer}) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  const a = (answer && answer.values) ? answer : ((answer && answer.content) || {});
+  const values = Array.isArray(a.values) ? a.values : [];
+  const header = (values[0] || []).map((h) => String(h).trim());
+  const col = (name) => header.indexOf(name);
+  const get = (r, name) => { const i = col(name); return i < 0 || r[i] == null ? '' : String(r[i]).trim(); };
+  const pad = (n) => String(n).padStart(2, '0');
+  const toDay = (v) => {
+    if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(v)) return v.slice(0, 10);
+    const m = v.match(/^([0-9]{4})[/]([0-9]{1,2})[/]([0-9]{1,2})/); if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    const n = Number(v); if (v !== '' && !isNaN(n) && n > 20000) return new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5).toISOString().slice(0, 10);
+    return '';
+  };
+  const toClock = (v) => {
+    const m = v.match(/^([0-9]{1,2}):([0-9]{2})/); if (m) return pad(m[1]) + ':' + m[2];
+    const n = Number(v); if (v !== '' && !isNaN(n) && n >= 0 && n < 1) { const mins = Math.round(n * 1440); return pad(Math.floor(mins / 60) % 24) + ':' + pad(mins % 60); }
+    return '00:00';
+  };
+  const rows = [];
+  values.slice(1).forEach((r) => {
+    const day = toDay(get(r, 'date'));
+    const amount = Number(get(r, 'amount').replace(/[^0-9.\-]/g, ''));
+    const counted = /^(true|yes|1)$/i.test(get(r, 'counted'));
+    const type = get(r, 'txn_type').toLowerCase() || 'purchase';
+    if (!day || !counted || type !== 'purchase' || !(amount > 0)) return;
+    const clock = toClock(get(r, 'time'));
+    let bucket = get(r, 'bucket').toLowerCase(); if (LL_BUCKETS.indexOf(bucket) < 0) bucket = 'other';
+    rows.push({ id: get(r, 'id') || (day + clock + amount), day, clock, amount, bucket, merchant: get(r, 'merchant'),
+      tod: get(r, 'time_of_day') || '', day_type: get(r, 'day_type') || '', block: get(r, 'cal_block') || '', pay: get(r, 'pay_method') || '',
+      meal: bucket === 'food' ? (LL_MEALS.indexOf(get(r, 'meal').toLowerCase()) >= 0 ? get(r, 'meal').toLowerCase() : llMealAt(clock)) : '',
+      ts: Date.parse(day + 'T' + clock + ':00+08:00') });
+  });
+  rows.sort((x, y) => x.ts - y.ts);
+  return { columns: ['id', 'day', 'clock', 'amount', 'bucket', 'merchant', 'tod', 'day_type', 'block', 'pay', 'meal', 'ts'], rows };
+} });
+
+const llWeekStart = (day) => { const t = Date.parse(day + 'T00:00:00Z'); const dow = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - dow * 864e5).toISOString().slice(0, 10); };
+const llAddDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+dash.calc('spend_week', {
+  inputs: ['spend'],
+  title: 'Latest week against normal, by bucket',
+  description: 'Weeks run Monday to Sunday. The latest week is the one holding the newest receipt, counted from Monday to that receipt’s day. Normal is the average for the same days of the week over the 12 weeks before, counting only weeks after your first receipt.',
+  fn: (spend) => {
+    if (!spend.length) return [];
+    const first = spend[0].day, last = spend[spend.length - 1].day;
+    const ws = llWeekStart(last), upto = Math.round((Date.parse(last) - Date.parse(ws)) / 864e5);
+    const sum = (from, to) => { const o = {}; LL_BUCKETS.forEach((b) => { o[b] = 0; }); spend.forEach((r) => { if (r.day >= from && r.day <= to) o[r.bucket] += r.amount; }); return o; };
+    const now = sum(ws, last);
+    const prior = [];
+    for (let k = 1; k <= 12; k++) { const s = llAddDays(ws, -7 * k); if (llAddDays(s, 6) < first) break; prior.push(sum(s, llAddDays(s, upto))); }
+    return LL_BUCKETS.map((b) => {
+      const normal = prior.length ? Math.round(prior.reduce((a, p) => a + p[b], 0) / prior.length) : 0;
+      return { bucket: b, this_week: Math.round(now[b]), normal, diff: Math.round(now[b]) - normal, from: ws, to: last };
+    });
+  },
+});
+
+dash.calc('spend_summary', {
+  inputs: ['spend', 'spend_week'],
+  title: 'Spending summary',
+  description: 'Totals for the latest week (Monday to the newest receipt), its normal from the 12 weeks before, the month of the newest receipt, the 7 days up to the newest receipt, and the newest receipt’s day.',
+  fn: (spend, week) => {
+    if (!spend.length) return [{ week_total: '—', week_normal: '—', month_total: '—', seven_total: '—', latest_day: 'no receipts yet' }];
+    const last = spend[spend.length - 1].day, month = last.slice(0, 7);
+    const wt = week.reduce((a, r) => a + r.this_week, 0), wn = week.reduce((a, r) => a + r.normal, 0);
+    const mt = spend.filter((r) => r.day.slice(0, 7) === month).reduce((a, r) => a + r.amount, 0);
+    const s7 = spend.filter((r) => r.day > llAddDays(last, -7) && r.day <= last).reduce((a, r) => a + r.amount, 0);
+    return [{ week_total: LL_NT(wt), week_normal: LL_NT(wn), month_total: LL_NT(mt), seven_total: LL_NT(s7), latest_day: last }];
+  },
+});
+
+dash.calc('spend_by_month', {
+  inputs: ['spend'],
+  title: 'Spend by bucket per month',
+  description: 'NT$ per bucket in each calendar month that has receipts inside the chosen time frame (counting back from the newest receipt); months cut by the time frame count only the days inside it.',
+  fn: (spend) => {
+    const by = new Map();
+    const win = llInWin(spend);
+    win.rows.forEach((r) => {
+      const m = r.day.slice(0, 7);
+      const o = by.get(m) || { month: m, food: 0, essentials: 0, fun: 0, learning: 0, other: 0, total: 0 };
+      o[r.bucket] += r.amount; o.total += r.amount; by.set(m, o);
+    });
+    return [...by.values()].sort((a, b) => (a.month < b.month ? -1 : 1)).map((o) => { const c = {}; Object.keys(o).forEach((k) => { c[k] = k === 'month' ? o[k] : Math.round(o[k]); });
+      c.from = o.month + '-01' < win.from ? win.from : o.month + '-01'; c.to = o.month + '-31' > win.to ? win.to : o.month + '-31'; return c; });
+  },
+});
+
+const llLast90 = llInWin;
+
+dash.calc('spend_by_tod', {
+  inputs: ['spend'],
+  title: 'Spend by time of day in the time frame',
+  description: 'NT$ and receipts in each part of the day over the chosen time frame, counting back from the newest receipt.',
+  fn: (spend) => {
+    const { rows, from, to } = llLast90(spend);
+    const parts = ['morning', 'midday', 'afternoon', 'evening', 'night'];
+    return parts.map((p) => { const rs = rows.filter((r) => r.tod === p); return { tod: p, amount: Math.round(rs.reduce((a, r) => a + r.amount, 0)), receipts: rs.length, from, to }; });
+  },
+});
+
+dash.calc('spend_by_daytype', {
+  inputs: ['spend'],
+  title: 'Weekday or weekend in the time frame',
+  description: 'Average NT$ per calendar day on weekdays and on weekend days, over the chosen time frame counting back from the newest receipt.',
+  fn: (spend) => {
+    const { rows, from, to } = llLast90(spend);
+    if (!rows.length) return [];
+    let wd = 0, we = 0;
+    for (let d = from; d <= to; d = llAddDays(d, 1)) { const g = new Date(d + 'T00:00:00Z').getUTCDay(); if (g === 0 || g === 6) we++; else wd++; }
+    const isWe = (r) => { const g = new Date(r.day + 'T00:00:00Z').getUTCDay(); return g === 0 || g === 6; };
+    const a1 = rows.filter((r) => !isWe(r)).reduce((a, r) => a + r.amount, 0), a2 = rows.filter(isWe).reduce((a, r) => a + r.amount, 0);
+    return [{ day_type: 'Weekday', per_day: Math.round(a1 / Math.max(1, wd)), amount: Math.round(a1), days: wd, from, to },
+            { day_type: 'Weekend', per_day: Math.round(a2 / Math.max(1, we)), amount: Math.round(a2), days: we, from, to }];
+  },
+});
+
+dash.calc('spend_by_block', {
+  inputs: ['spend'],
+  title: 'Spend by calendar block',
+  description: 'NT$ and receipts by the block covering each receipt (calendar event, office time or a logged block) in the chosen time frame, never before September 21, 2026, when the calendar starts.',
+  fn: (spend) => {
+    const by = new Map();
+    const win = llInWin(spend), from = win.from > '2026-09-21' ? win.from : '2026-09-21';
+    win.rows.filter((r) => r.day >= from).forEach((r) => {
+      const k = r.block || 'No block';
+      const o = by.get(k) || { block: k, amount: 0, receipts: 0 };
+      o.amount += r.amount; o.receipts += 1; by.set(k, o);
+    });
+    return [...by.values()].map((o) => ({ block: o.block, amount: Math.round(o.amount), receipts: o.receipts, from, to: win.to })).sort((a, b) => b.amount - a.amount);
+  },
+});
+
+LL.hbars = (el, rows, opt) => {
+  el.querySelectorAll(':scope > svg, :scope > .ll-empty').forEach((n) => n.remove());
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = opt.empty || 'Nothing to show yet.'; el.appendChild(p); return; }
+  const tip = LL.tip(el);
+  const w = Math.max(260, LL.width(el)), row = 26, m = { t: 4, r: opt.right || 96, b: 4 };
+  const lw = Math.min(110, Math.round(w * 0.3));
+  const h = m.t + m.b + rows.length * row;
+  const max = d3.max(rows, (r) => Math.max(r[opt.value], opt.mark ? r[opt.mark] : 0)) || 1;
+  const x = d3.scaleLinear().domain([0, max]).range([lw + 8, w - m.r]);
+  const y = d3.scaleBand().domain(rows.map((r) => r[opt.label])).range([m.t, h - m.b]).padding(0.25);
+  const svg = d3.select(el).insert('svg', ':first-child').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', opt.aria);
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-label')
+    .attr('x', lw).attr('y', (r) => y(r[opt.label]) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => opt.name ? opt.name(r) : r[opt.label]);
+  const show = (ev, r) => { tip.hidden = false; tip.textContent = opt.tip(r); tip.style.left = Math.min(lw, Math.max(0, el.clientWidth - 220)) + 'px'; tip.style.top = Math.max(0, (y(r[opt.label]) / h) * el.clientHeight - 30) + 'px'; };
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', x(0)).attr('y', (r) => y(r[opt.label])).attr('height', y.bandwidth())
+    .attr('width', (r) => Math.max(2, x(r[opt.value]) - x(0))).attr('rx', 2).style('fill', (r, i) => opt.color ? opt.color(r, i) : dash.colors[0])
+    .style('opacity', (r) => { const sel = opt.tap && LL_SEL[opt.tap.key]; return sel && sel.id !== opt.tap.spec(r).id ? 0.35 : 1; })
+    .on('pointerenter pointermove', show).on('pointerleave', () => { tip.hidden = true; });
+  if (opt.tap) {
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('class', 'll-hit')
+      .attr('x', 0).attr('y', (r) => y(r[opt.label]) - y.step() * y.paddingInner() / 2).attr('width', w).attr('height', y.step())
+      .style('fill', 'transparent')
+      .on('pointerenter pointermove', show).on('pointerleave', () => { tip.hidden = true; })
+      .on('click', (ev, r) => { tip.hidden = true; LL.select(opt.tap.key, opt.tap.spec(r), opt.tap.draw); });
+  }
+  if (opt.mark) {
+    svg.append('g').selectAll('line').data(rows.filter((r) => r[opt.mark] > 0)).join('line')
+      .attr('x1', (r) => x(r[opt.mark])).attr('x2', (r) => x(r[opt.mark]))
+      .attr('y1', (r) => y(r[opt.label]) - 3).attr('y2', (r) => y(r[opt.label]) + y.bandwidth() + 3)
+      .style('stroke', 'var(--color-fg)').style('stroke-width', 2);
+  }
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-val')
+    .attr('x', (r) => Math.max(x(r[opt.value]), opt.mark ? x(r[opt.mark]) : 0) + 5).attr('y', (r) => y(r[opt.label]) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => opt.text(r));
+};
+const llCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const llBucketColor = (b) => dash.colors[Math.max(0, LL_BUCKETS.indexOf(b))];
+
+window.LL_SEL = window.LL_SEL || {};
+const llShort = (d) => (d ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)) : '');
+LL.select = (key, spec, chartDraw) => {
+  LL_SEL[key] = LL_SEL[key] && LL_SEL[key].id === spec.id ? null : spec;
+  dash.draw(chartDraw);
+  dash.draw(key + 'Detail');
+};
+const llMatch = (r, sp) => {
+  if (sp.from && r.day < sp.from) return false;
+  if (sp.to && r.day > sp.to) return false;
+  if (sp.bucket && r.bucket !== sp.bucket) return false;
+  if (sp.tod && r.tod !== sp.tod) return false;
+  if (sp.weekend != null) { const g = new Date(r.day + 'T00:00:00Z').getUTCDay(); if ((g === 0 || g === 6) !== sp.weekend) return false; }
+  if (sp.block != null && (r.block || '') !== sp.block) return false;
+  if (sp.meal && r.meal !== sp.meal) return false;
+  return true;
+};
+
+dash.loader('spend_items', { description: 'Turns the spend_items tab into receipt lines: first row is the header; keeps the receipt id, item name, quantity, line amount and line type (item, discount or free).', fn: ({answer}) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  const a = (answer && answer.values) ? answer : ((answer && answer.content) || {});
+  const values = Array.isArray(a.values) ? a.values : [];
+  const header = (values[0] || []).map((h) => String(h).trim());
+  const at = (r, n) => { const i = header.indexOf(n); return i < 0 || r[i] == null ? '' : String(r[i]).trim(); };
+  const rows = values.slice(1).map((r) => ({ id: at(r, 'id'), item: at(r, 'item'), qty: Number(at(r, 'qty')) || 0,
+    subtotal: Number(at(r, 'subtotal').replace(/[^0-9.\-]/g, '')) || 0, line_type: at(r, 'line_type') || 'item' })).filter((r) => r.id);
+  return { columns: ['id', 'item', 'qty', 'subtotal', 'line_type'], rows };
+} });
+
+dash.calc('spend_7d', {
+  inputs: ['spend'],
+  title: 'Past 7 days by day and bucket',
+  description: 'NT$ per bucket on each of the 7 days ending on the newest receipt, days with no receipts included.',
+  fn: (spend) => {
+    if (!spend.length) return [];
+    const last = spend[spend.length - 1].day, out = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = llAddDays(last, -i), o = { day: d, food: 0, essentials: 0, fun: 0, learning: 0, other: 0, total: 0, receipts: 0 };
+      spend.forEach((r) => { if (r.day === d) { o[r.bucket] += r.amount; o.total += r.amount; o.receipts += 1; } });
+      Object.keys(o).forEach((k) => { if (k !== 'day') o[k] = Math.round(o[k]); });
+      out.push(o);
+    }
+    return out;
+  },
+});
+
+dash.draw('s7Total', LL.text('spend_summary', 'seven_total'));
+
+dash.draw('sevenBars', (el) => {
+  const s = dash.data('spend_7d');
+  if (!LL.state(el, s)) return;
+  el.replaceChildren();
+  const rows = s.data || [];
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No receipts yet.'; el.appendChild(p); return; }
+  const legend = document.createElement('div'); legend.className = 'll-legend';
+  LL_BUCKETS.forEach((b) => { const sp = document.createElement('span'); const sw = document.createElement('i'); sw.style.background = llBucketColor(b); sp.appendChild(sw); sp.appendChild(document.createTextNode(llCap(b))); legend.appendChild(sp); });
+  el.appendChild(legend);
+  const tip = LL.tip(el);
+  const w = Math.max(260, LL.width(el)), h = 190, m = { t: 18, r: 4, b: 22, l: 4 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.day)).range([m.l, w - m.r]).padding(0.22);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).range([h - m.b, m.t]);
+  const svg = d3.select(el).insert('svg', '.ll-tip').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', 'Spend on each of the past 7 days, split by bucket');
+  const wd = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T00:00:00Z').getUTCDay()];
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => wd(d) + ' ' + (+d.slice(8))));
+  const segs = [];
+  rows.forEach((r) => { let acc = 0; LL_BUCKETS.forEach((b) => { if (r[b] > 0) { segs.push({ r, b, y0: acc, v: r[b] }); acc += r[b]; } }); });
+  const sel = LL_SEL.seven;
+  svg.append('g').selectAll('rect').data(segs).join('rect').attr('class', 'll-hit')
+    .attr('x', (g) => x(g.r.day)).attr('width', x.bandwidth())
+    .attr('y', (g) => y(g.y0 + g.v)).attr('height', (g) => Math.max(0, y(g.y0) - y(g.y0 + g.v) - 1)).style('fill', (g) => llBucketColor(g.b))
+    .style('opacity', (g) => (sel && sel.id !== 'd-' + g.r.day + '-' + g.b && sel.id !== 'd-' + g.r.day ? 0.35 : 1))
+    .on('pointerenter pointermove', (ev, g) => {
+      tip.hidden = false; tip.textContent = `${wd(g.r.day)} ${llShort(g.r.day)}: ${llCap(g.b)} ${LL_NT(g.v)} of ${LL_NT(g.r.total)}`;
+      tip.style.left = Math.min(Math.max(0, x(g.r.day) / w * el.clientWidth - 40), el.clientWidth - 220) + 'px'; tip.style.top = '24px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; })
+    .on('click', (ev, g) => { tip.hidden = true; LL.select('seven', { id: 'd-' + g.r.day + '-' + g.b, label: llCap(g.b) + ' on ' + wd(g.r.day) + ' ' + llShort(g.r.day), from: g.r.day, to: g.r.day, bucket: g.b }, 'sevenBars'); });
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-val')
+    .attr('x', (r) => x(r.day) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 4).attr('text-anchor', 'middle').text((r) => (r.total ? r.total.toLocaleString('en-US') : ''));
+});
+
+LL.detail = (key) => (el) => {
+  el.replaceChildren();
+  const sp = LL_SEL[key];
+  if (!sp) return;
+  const s = dash.data('spend');
+  if (s.status !== 'ok') return;
+  const recs = (s.data || []).filter((r) => llMatch(r, sp));
+  const total = recs.reduce((a, r) => a + r.amount, 0);
+  const box = document.createElement('div'); box.className = 'll-detail-box';
+  const head = document.createElement('p'); head.className = 'll-detail-head';
+  const ht = document.createElement('span'); ht.textContent = `${sp.label}: ${LL_NT(total)} over ${recs.length} receipt${recs.length === 1 ? '' : 's'}`;
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'll-btn'; close.textContent = 'Close';
+  close.addEventListener('click', () => { LL_SEL[key] = null; dash.draw({ week: 'weekBars', month: 'monthBars', tod: 'todBars', dayType: 'dayTypeBars', block: 'blockBars', seven: 'sevenBars', meal: 'mealBars' }[key]); dash.draw(key + 'Detail'); });
+  head.appendChild(ht); head.appendChild(close); box.appendChild(head);
+  const cols = document.createElement('div'); cols.className = 'll-detail-cols';
+  const list = (title, items, rest, restLabel, note) => {
+    const wrap = document.createElement('div');
+    const h4 = document.createElement('h4'); h4.textContent = title; wrap.appendChild(h4);
+    const ol = document.createElement('ol');
+    if (note) { const li = document.createElement('li'); li.className = 'll-rest'; const a = document.createElement('span'); a.textContent = note; li.appendChild(a); ol.appendChild(li); }
+    items.forEach((it) => { const li = document.createElement('li'); const a = document.createElement('span'); a.textContent = it[0]; a.title = it[0]; const b = document.createElement('span'); b.textContent = it[1]; li.appendChild(a); li.appendChild(b); ol.appendChild(li); });
+    if (rest > 0) { const li = document.createElement('li'); li.className = 'll-rest'; const a = document.createElement('span'); a.textContent = restLabel; const b = document.createElement('span'); b.textContent = LL_NT(rest); li.appendChild(a); li.appendChild(b); ol.appendChild(li); }
+    wrap.appendChild(ol); cols.appendChild(wrap);
+  };
+  const shops = new Map();
+  recs.forEach((r) => { const k = r.merchant || 'Unknown shop'; const o = shops.get(k) || { amt: 0, n: 0 }; o.amt += r.amount; o.n += 1; shops.set(k, o); });
+  const topShops = [...shops.entries()].sort((a, b) => b[1].amt - a[1].amt).slice(0, 5);
+  list('Top shops', topShops.map(([k, o]) => [k + (o.n > 1 ? ` (${o.n})` : ''), LL_NT(o.amt)]), total - topShops.reduce((a, e) => a + e[1].amt, 0), 'Every other shop');
+  const it = dash.data('spend_items');
+  if (it.status === 'ok') {
+    const ids = new Set(recs.map((r) => r.id)), by = new Map();
+    (it.data || []).forEach((l) => { if (l.line_type === 'item' && ids.has(l.id)) by.set(l.item, (by.get(l.item) || 0) + l.subtotal); });
+    const all = [...by.entries()].sort((a, b) => b[1] - a[1]), top = all.slice(0, 5);
+    const itemsTotal = all.reduce((a, e) => a + e[1], 0);
+    list('Top items', top.map(([k, v]) => [k, LL_NT(v)]), itemsTotal - top.reduce((a, e) => a + e[1], 0), 'Every other item', top.length ? '' : 'No item lines on these receipts.');
+  } else {
+    list('Top items', [], 0, '', it.status === 'loading' ? 'Loading items…' : 'Items couldn’t load. Press Load new entries to try again.');
+  }
+  box.appendChild(cols); el.appendChild(box);
+};
+['week', 'month', 'tod', 'dayType', 'block', 'seven', 'meal'].forEach((k) => dash.draw(k + 'Detail', LL.detail(k)));
+
+dash.draw('sLatest', LL.text('spend_summary', 'latest_day'));
+dash.draw('sWeek', LL.text('spend_summary', 'week_total'));
+dash.draw('sNormal', LL.text('spend_summary', 'week_normal'));
+dash.draw('sMonth', LL.text('spend_summary', 'month_total'));
+
+dash.draw('weekBars', (el) => {
+  const s = dash.data('spend_week');
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: 'bucket', value: 'this_week', mark: 'normal', name: (r) => llCap(r.bucket), color: (r) => llBucketColor(r.bucket),
+    aria: 'Spend per bucket in the latest week against the normal for the same days', empty: 'No receipts yet.',
+    tap: { key: 'week', draw: 'weekBars', spec: (r) => ({ id: 'week-' + r.bucket, label: llCap(r.bucket) + ', ' + llShort(r.from) + ' to ' + llShort(r.to), from: r.from, to: r.to, bucket: r.bucket }) },
+    text: (r) => (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '±') + LL_NT(Math.abs(r.diff)).replace('NT$', '$'),
+    tip: (r) => `${llCap(r.bucket)}: ${LL_NT(r.this_week)} so far, normal ${LL_NT(r.normal)}` });
+});
+dash.draw('weekRows', (tb) => {
+  const s = dash.data('spend_week');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 4; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') return msg('Loading…');
+  if (s.status === 'error') return msg('Couldn’t load this.');
+  if (s.status !== 'ok') return msg('—');
+  if (!s.data.length) return msg('No receipts yet.');
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.bucket; tr.insertCell().textContent = llCap(r.bucket);
+    [LL_NT(r.this_week), LL_NT(r.normal), (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '') + LL_NT(Math.abs(r.diff))].forEach((v) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = v; }); });
+});
+
+dash.draw('monthBars', (el) => {
+  const s = dash.data('spend_by_month');
+  if (!LL.state(el, s)) return;
+  el.replaceChildren();
+  const rows = s.data || [];
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No receipts yet.'; el.appendChild(p); return; }
+  const legend = document.createElement('div'); legend.className = 'll-legend';
+  LL_BUCKETS.forEach((b) => { const sp = document.createElement('span'); const sw = document.createElement('i'); sw.style.background = llBucketColor(b); sp.appendChild(sw); sp.appendChild(document.createTextNode(llCap(b))); legend.appendChild(sp); });
+  el.appendChild(legend);
+  const tip = LL.tip(el);
+  const w = Math.max(260, LL.width(el)), h = 200, m = { t: 18, r: 4, b: 22, l: 4 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.month)).range([m.l, w - m.r]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).range([h - m.b, m.t]);
+  const svg = d3.select(el).insert('svg', '.ll-tip').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', `Spend per month split by bucket, ${rows.length} months`);
+  const mon = (k) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+k.slice(5) - 1];
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat(mon));
+  const segs = [];
+  rows.forEach((r) => { let acc = 0; LL_BUCKETS.forEach((b) => { if (r[b] > 0) { segs.push({ r, b, y0: acc, v: r[b] }); acc += r[b]; } }); });
+  svg.append('g').selectAll('rect').data(segs).join('rect')
+    .attr('x', (g) => x(g.r.month)).attr('width', x.bandwidth())
+    .attr('y', (g) => y(g.y0 + g.v)).attr('height', (g) => Math.max(0, y(g.y0) - y(g.y0 + g.v) - 1)).style('fill', (g) => llBucketColor(g.b))
+    .attr('class', 'll-hit').style('opacity', (g) => { const sel = LL_SEL.month; return sel && sel.id !== 'm-' + g.r.month + '-' + g.b ? 0.35 : 1; })
+    .on('click', (ev, g) => { tip.hidden = true; LL.select('month', { id: 'm-' + g.r.month + '-' + g.b, label: llCap(g.b) + ' in ' + mon(g.r.month), from: g.r.from, to: g.r.to, bucket: g.b }, 'monthBars'); })
+    .on('pointerenter pointermove', (ev, g) => {
+      tip.hidden = false; tip.textContent = `${mon(g.r.month)}: ${llCap(g.b)} ${LL_NT(g.v)} of ${LL_NT(g.r.total)}`;
+      tip.style.left = Math.min(Math.max(0, x(g.r.month) / w * el.clientWidth - 40), el.clientWidth - 200) + 'px'; tip.style.top = '24px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-val')
+    .attr('x', (r) => x(r.month) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 4).attr('text-anchor', 'middle').text((r) => (r.total >= 1000 ? (r.total / 1000).toFixed(r.total >= 10000 ? 0 : 1) + 'k' : r.total));
+});
+dash.draw('monthRows', (tb) => {
+  const s = dash.data('spend_by_month');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 7; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') return msg('Loading…');
+  if (s.status === 'error') return msg('Couldn’t load this.');
+  if (s.status !== 'ok') return msg('—');
+  if (!s.data.length) return msg('No receipts yet.');
+  s.data.slice().reverse().forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.month; tr.insertCell().textContent = r.month;
+    LL_BUCKETS.concat(['total']).forEach((k) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = Math.round(r[k]).toLocaleString('en-US'); }); });
+});
+
+dash.draw('todBars', (el) => {
+  const s = dash.data('spend_by_tod');
+  if (!LL.state(el, s)) return;
+  const rows = (s.data || []).some((r) => r.receipts) ? s.data : [];
+  LL.hbars(el, rows, { label: 'tod', value: 'amount', name: (r) => llCap(r.tod),
+    tap: { key: 'tod', draw: 'todBars', spec: (r) => ({ id: 'tod-' + r.tod, label: llCap(r.tod) + ', ' + llShort(r.from) + ' to ' + llShort(r.to), from: r.from, to: r.to, tod: r.tod }) }, aria: 'Spend by time of day in the time frame', empty: 'No receipts in the time frame.',
+    text: (r) => LL_NT(r.amount), tip: (r) => `${llCap(r.tod)}: ${LL_NT(r.amount)} over ${r.receipts} receipts` });
+});
+dash.draw('dayTypeBars', (el) => {
+  const s = dash.data('spend_by_daytype');
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: 'day_type', value: 'per_day',
+    tap: { key: 'dayType', draw: 'dayTypeBars', spec: (r) => ({ id: 'dt-' + r.day_type, label: r.day_type + 's, ' + llShort(r.from) + ' to ' + llShort(r.to), from: r.from, to: r.to, weekend: r.day_type === 'Weekend' }) }, color: (r, i) => dash.colors[i === 0 ? 0 : 2], aria: 'Average spend per weekday and per weekend day', empty: 'No receipts in the time frame.',
+    text: (r) => LL_NT(r.per_day) + ' a day', tip: (r) => `${r.day_type}: ${LL_NT(r.amount)} over ${r.days} days` });
+});
+dash.draw('blockBars', (el) => {
+  const s = dash.data('spend_by_block');
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: 'block', value: 'amount',
+    tap: { key: 'block', draw: 'blockBars', spec: (r) => ({ id: 'block-' + r.block, label: r.block + ', ' + llShort(r.from) + ' to ' + llShort(r.to), from: r.from, to: r.to, block: r.block === 'No block' ? '' : r.block }) }, color: (r) => (r.block === 'No block' ? 'var(--color-fg-muted)' : dash.colors[0]), aria: 'Spend by calendar block in the time frame', empty: 'No receipts in the time frame since September 21.',
+    text: (r) => LL_NT(r.amount), tip: (r) => `${r.block}: ${LL_NT(r.amount)} over ${r.receipts} receipts` });
+});
+dash.draw('spendRows', (tb) => {
+  const s = dash.data('spend');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 5; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') return msg('Loading…');
+  if (s.status === 'error') return msg('Couldn’t load this.');
+  if (s.status !== 'ok') return msg('—');
+  if (!s.data.length) return msg('No receipts yet.');
+  const inWin = llInWin(s.data).rows;
+  if (!inWin.length) return msg('No receipts in the time frame.');
+  inWin.slice(-15).reverse().forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.id;
+    tr.insertCell().textContent = r.day.slice(5).replace('-', '/') + ' ' + r.clock;
+    tr.insertCell().textContent = r.merchant; tr.insertCell().textContent = llCap(r.bucket); tr.insertCell().textContent = r.block || '—';
+    const c = tr.insertCell(); c.className = 'll-r'; c.textContent = Math.round(r.amount).toLocaleString('en-US'); });
+});
+
+dash.onData(() => {
+  const s = dash.data('spend');
+  const empty = s.status === 'ok' && (s.data || []).length === 0;
+  document.querySelectorAll('#ll-spend-empty').forEach((n) => { n.hidden = !empty; });
+  document.querySelectorAll('#ll-spend-body').forEach((n) => { n.hidden = empty; });
+});
+
+dash.calc('spend_by_meal', {
+  inputs: ['spend'],
+  title: 'Food by meal in the time frame',
+  description: 'Food receipts in the chosen time frame (counting back from the newest receipt), grouped by meal from the receipt time (the spend tab’s meal column, or the time when it is blank): breakfast 5:00-10:30, lunch 10:30-14:30, afternoon snack 14:30-17:00, dinner 17:00-21:00, late-night 21:00-5:00. NT$, receipts, average per receipt and the shop with the most spent.',
+  fn: (spend) => {
+    const win = llInWin(spend);
+    const food = win.rows.filter((r) => r.bucket === 'food');
+    return LL_MEALS.map((m) => {
+      const rs = food.filter((r) => r.meal === m), amt = rs.reduce((a, r) => a + r.amount, 0);
+      const shops = new Map(); rs.forEach((r) => shops.set(r.merchant || 'Unknown shop', (shops.get(r.merchant || 'Unknown shop') || 0) + r.amount));
+      const top = [...shops.entries()].sort((a, b) => b[1] - a[1])[0];
+      return { meal: m, amount: Math.round(amt), receipts: rs.length, avg: rs.length ? Math.round(amt / rs.length) : 0, top_shop: top ? top[0] : '—', from: win.from, to: win.to };
+    });
+  },
+});
+
+dash.calc('range_spend', {
+  inputs: ['spend'],
+  title: 'Spending time frame',
+  description: 'The days the chosen time frame covers on the Spending tab: it counts back from the newest receipt.',
+  fn: (spend) => { const w = llSpendWin(spend); return [{ span: w.from ? llShort(w.from) + ' to ' + llShort(w.to) + ' (' + w.days + ' days)' : 'no receipts yet', from: w.from, to: w.to, days: w.days }]; },
+});
+dash.calc('range_time', {
+  inputs: ['time'],
+  title: 'Time and Apps time frame',
+  description: 'The days the chosen time frame covers on the Time and Apps tabs: it ends today (Taipei).',
+  fn: (time) => { const w = llTimeWin(time); return [{ span: llShort(w.from) + ' to ' + llShort(w.to) + ' (' + w.days + ' days)', from: w.from, to: w.to, days: w.days }]; },
+});
+dash.draw('rangeSpend', LL.text('range_spend', 'span'));
+dash.draw('rangeTime', LL.text('range_time', 'span'));
+
+dash.draw('mealBars', (el) => {
+  const s = dash.data('spend_by_meal');
+  if (!LL.state(el, s)) return;
+  const rows = (s.data || []).some((r) => r.receipts) ? s.data : [];
+  LL.hbars(el, rows, { label: 'meal', value: 'amount', name: (r) => llCap(r.meal), color: (r, i) => dash.colors[i % dash.colors.length],
+    tap: { key: 'meal', draw: 'mealBars', spec: (r) => ({ id: 'meal-' + r.meal, label: llCap(r.meal) + ', ' + llShort(r.from) + ' to ' + llShort(r.to), from: r.from, to: r.to, bucket: 'food', meal: r.meal }) },
+    aria: 'Food spend by meal in the time frame', empty: 'No food receipts in the time frame.',
+    text: (r) => LL_NT(r.amount), tip: (r) => `${llCap(r.meal)}: ${LL_NT(r.amount)} over ${r.receipts} receipts, ${LL_NT(r.avg)} each on average` });
+});
+dash.draw('mealRows', (tb) => {
+  const s = dash.data('spend_by_meal');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 5; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') return msg('Loading…');
+  if (s.status === 'error') return msg('Couldn’t load this.');
+  if (s.status !== 'ok') return msg('—');
+  if (!(s.data || []).some((r) => r.receipts)) return msg('No food receipts in the time frame.');
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.meal; tr.insertCell().textContent = llCap(r.meal);
+    [String(r.receipts), LL_NT(r.amount), LL_NT(r.avg)].forEach((v) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = v; });
+    tr.insertCell().textContent = r.top_shop; });
+});
+
+
+// ---- Ideal spending (added Dec 18): suggested plan, actual vs plan by week and month ----
+// Example figures only: set your own take-home pay, investing, savings and bucket targets here.
+const LL_IDEAL = {
+  take_home: 50000, invest: 15000, cash: 10000, bank_paid: 5000,
+  month: { food: 8000, essentials: 6000, fun: 4000, learning: 1000, other: 1000 },
+  why: {
+    food: 'Groceries, eating out and snacks.',
+    essentials: 'Bills, transport, household and pet supplies.',
+    fun: 'Going out, hobbies and other shopping.',
+    learning: 'Room for books and courses.',
+    other: 'A small buffer for things that fit nowhere else.',
+  },
+};
+const llWeekTarget = (m) => Math.round((m * 12 / 52) / 10) * 10;
+const LL_IDEAL_WEEK = {}; LL_BUCKETS.forEach((b) => { LL_IDEAL_WEEK[b] = llWeekTarget(LL_IDEAL.month[b]); });
+const LL_IDEAL_MONTH_TOTAL = LL_BUCKETS.reduce((a, b) => a + LL_IDEAL.month[b], 0);
+const LL_IDEAL_WEEK_TOTAL = LL_BUCKETS.reduce((a, b) => a + LL_IDEAL_WEEK[b], 0);
+const llMonthDays = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+const llMonthAdd = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const llMonthName = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+const llSigned = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + LL_NT(Math.abs(v));
+
+dash.calc('ideal_plan', {
+  inputs: ['spend'],
+  title: 'Suggested monthly and weekly plan per bucket',
+  description: 'Fixed suggested targets per bucket (weekly = monthly × 12 ÷ 52, rounded to NT$10), with your normal: the average of the last three full calendar months before the month of your newest receipt.',
+  fn: (spend) => {
+    const last = spend.length ? spend[spend.length - 1].day.slice(0, 7) : null;
+    const months = last ? [llMonthAdd(last, -3), llMonthAdd(last, -2), llMonthAdd(last, -1)] : [];
+    const first = spend.length ? spend[0].day.slice(0, 7) : null;
+    const use = months.filter((m) => first && m >= first);
+    const tot = {}; LL_BUCKETS.forEach((b) => { tot[b] = 0; });
+    spend.forEach((r) => { if (use.indexOf(r.day.slice(0, 7)) >= 0) tot[r.bucket] += r.amount; });
+    const rows = LL_BUCKETS.map((b) => ({ bucket: b, month_target: LL_IDEAL.month[b], week_target: LL_IDEAL_WEEK[b], normal: use.length ? Math.round(tot[b] / use.length) : 0, why: LL_IDEAL.why[b] }));
+    rows.push({ bucket: 'total', month_target: LL_IDEAL_MONTH_TOTAL, week_target: LL_IDEAL_WEEK_TOTAL, normal: rows.reduce((a, r) => a + r.normal, 0), why: '' });
+    return rows;
+  },
+});
+
+dash.calc('ideal_month_now', {
+  inputs: ['spend'],
+  title: 'This month against the plan',
+  description: 'For the calendar month of your newest receipt: spent per bucket from the 1st to that receipt’s day, the plan pro-rated to that day, and the full monthly plan.',
+  fn: (spend) => {
+    if (!spend.length) return [];
+    const last = spend[spend.length - 1].day, m = last.slice(0, 7), frac = (+last.slice(8, 10)) / llMonthDays(m);
+    const o = {}; LL_BUCKETS.forEach((b) => { o[b] = 0; });
+    spend.forEach((r) => { if (r.day.slice(0, 7) === m && r.day <= last) o[r.bucket] += r.amount; });
+    return LL_BUCKETS.map((b) => ({ bucket: b, spent: Math.round(o[b]), pace: Math.round(LL_IDEAL.month[b] * frac), target: LL_IDEAL.month[b], from: m + '-01', to: last }));
+  },
+});
+
+dash.calc('ideal_week_now', {
+  inputs: ['spend'],
+  title: 'This week against the plan',
+  description: 'For the Monday-to-Sunday week of your newest receipt: spent per bucket from Monday to that receipt’s day, against the weekly plan for those days.',
+  fn: (spend) => {
+    if (!spend.length) return [];
+    const last = spend[spend.length - 1].day, ws = llWeekStart(last), days = Math.round((Date.parse(last) - Date.parse(ws)) / 864e5) + 1;
+    const o = {}; LL_BUCKETS.forEach((b) => { o[b] = 0; });
+    spend.forEach((r) => { if (r.day >= ws && r.day <= last) o[r.bucket] += r.amount; });
+    return LL_BUCKETS.map((b) => ({ bucket: b, spent: Math.round(o[b]), pace: Math.round(LL_IDEAL_WEEK[b] * days / 7), target: LL_IDEAL_WEEK[b], from: ws, to: last }));
+  },
+});
+
+dash.calc('ideal_months', {
+  inputs: ['spend'],
+  title: 'Month by month against the plan',
+  description: 'Each calendar month inside the chosen time frame (counting back from your newest receipt): receipts, the monthly plan cut to the days the time frame covers, the gap, and the bucket furthest over its own share.',
+  fn: (spend) => {
+    const win = llInWin(spend);
+    if (!win.rows.length) return [];
+    const out = [];
+    for (let m = win.from.slice(0, 7); m <= win.to.slice(0, 7); m = llMonthAdd(m, 1)) {
+      const a = m + '-01' < win.from ? win.from : m + '-01';
+      const endM = m + '-' + String(llMonthDays(m)).padStart(2, '0');
+      const b = endM > win.to ? win.to : endM;
+      const frac = (Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1) / llMonthDays(m);
+      const o = {}; LL_BUCKETS.forEach((k) => { o[k] = 0; });
+      win.rows.forEach((r) => { if (r.day >= a && r.day <= b) o[r.bucket] += r.amount; });
+      const spent = LL_BUCKETS.reduce((x, k) => x + o[k], 0), plan = LL_IDEAL_MONTH_TOTAL * frac;
+      let worst = '', wv = 0;
+      LL_BUCKETS.forEach((k) => { const over = o[k] - LL_IDEAL.month[k] * frac; if (over > wv) { wv = over; worst = k; } });
+      out.push({ month: m, label: llMonthName(m) + (frac < 0.999 ? ' (part)' : ''), spent: Math.round(spent), plan: Math.round(plan), diff: Math.round(spent - plan), worst: worst ? llCap(worst) + ' ' + llSigned(Math.round(wv)) : 'None', from: a, to: b });
+    }
+    return out;
+  },
+});
+
+dash.calc('ideal_weeks', {
+  inputs: ['spend'],
+  title: 'Week by week against the plan',
+  description: 'Each Monday-to-Sunday week inside the chosen time frame: receipts against the weekly plan, cut down for weeks the time frame or your newest receipt only partly covers.',
+  fn: (spend) => {
+    const win = llInWin(spend);
+    if (!win.rows.length) return [];
+    const out = [];
+    for (let ws = llWeekStart(win.from); ws <= win.to; ws = llAddDays(ws, 7)) {
+      const a = ws < win.from ? win.from : ws, e = llAddDays(ws, 6), b = e > win.to ? win.to : e;
+      const days = Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+      const spent = win.rows.reduce((x, r) => x + (r.day >= a && r.day <= b ? r.amount : 0), 0);
+      const plan = LL_IDEAL_WEEK_TOTAL * days / 7;
+      out.push({ week: ws, label: llShort(a) + (days < 7 ? ' (' + days + 'd)' : ''), spent: Math.round(spent), plan: Math.round(plan), diff: Math.round(spent - plan), from: a, to: b });
+    }
+    return out;
+  },
+});
+
+dash.calc('ideal_summary', {
+  inputs: ['spend', 'ideal_month_now', 'ideal_week_now', 'ideal_weeks', 'ideal_plan'],
+  title: 'Ideal spending summary',
+  description: 'Spent so far this month against the plan by that day and what is left of the monthly plan, the spans the cards cover, and how many weeks in the time frame stayed inside the weekly plan.',
+  fn: (spend, mnow, wnow, weeks) => {
+    if (!spend.length) return [{ month_spent: '—', month_pace: '—', month_left: '—', month_span: 'no receipts yet', week_span: '—', normal_span: '—', weeks_note: 'No receipts yet.' }];
+    const last = spend[spend.length - 1].day, m = last.slice(0, 7);
+    const spent = mnow.reduce((a, r) => a + r.spent, 0), pace = mnow.reduce((a, r) => a + r.pace, 0);
+    const full = weeks.filter((w) => Math.round((Date.parse(w.to) - Date.parse(w.from)) / 864e5) + 1 === 7);
+    const inside = full.filter((w) => w.diff <= 0).length;
+    const first = spend[0].day.slice(0, 7);
+    const ms = [llMonthAdd(m, -3), llMonthAdd(m, -1)].map((x) => (x < first ? first : x));
+    return [{
+      month_spent: LL_NT(spent), month_pace: LL_NT(pace), month_left: LL_IDEAL_MONTH_TOTAL - spent >= 0 ? LL_NT(LL_IDEAL_MONTH_TOTAL - spent) : 'Over by ' + LL_NT(spent - LL_IDEAL_MONTH_TOTAL),
+      month_span: llShort(m + '-01') + ' to ' + llShort(last), week_span: wnow.length ? llShort(wnow[0].to) : '—',
+      normal_span: llMonthName(ms[0]).slice(0, 3) + ' to ' + llMonthName(ms[1]),
+      weeks_note: full.length ? `${inside} of ${full.length} full weeks in the time frame stayed inside the weekly plan.` : 'No full week in the time frame yet.',
+    }];
+  },
+});
+
+const llPlanBars = (calc, aria, nameFn) => (el) => {
+  const s = dash.data(calc);
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: 'bucket', value: 'spent', mark: 'pace', right: 140, name: (r) => llCap(r.bucket), color: (r) => llBucketColor(r.bucket), aria, empty: 'No receipts yet.',
+    text: (r) => LL_NT(r.spent).replace('NT$', '$') + ' of ' + LL_NT(r.target).replace('NT$', '$'),
+    tip: (r) => `${llCap(r.bucket)}: ${LL_NT(r.spent)} spent, plan by now ${LL_NT(r.pace)}, full plan ${LL_NT(r.target)}` });
+};
+dash.draw('idealMonthBars', llPlanBars('ideal_month_now', 'Spend per bucket this month against the plan by this day'));
+dash.draw('idealWeekBars', llPlanBars('ideal_week_now', 'Spend per bucket this week against the plan for the days so far'));
+dash.draw('idealMonthSpent', LL.text('ideal_summary', 'month_spent'));
+dash.draw('idealMonthPace', LL.text('ideal_summary', 'month_pace'));
+dash.draw('idealMonthLeft', LL.text('ideal_summary', 'month_left'));
+dash.draw('idealMonthSpan', LL.text('ideal_summary', 'month_span'));
+dash.draw('idealWeekSpan', LL.text('ideal_summary', 'week_span'));
+dash.draw('idealNormalSpan', LL.text('ideal_summary', 'normal_span'));
+dash.draw('idealWeeksNote', LL.text('ideal_summary', 'weeks_note'));
+const llTotalBars = (calc, aria, key) => (el) => {
+  const s = dash.data(calc);
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: key, value: 'spent', mark: 'plan', right: 84, name: (r) => r.label, aria, empty: 'No receipts in the time frame.',
+    color: (r) => (r.diff > 0 ? (dash.colors[3] || dash.colors[0]) : dash.colors[0]),
+    text: (r) => llSigned(r.diff).replace('NT$', '$'),
+    tip: (r) => `${r.label}: ${LL_NT(r.spent)} spent, plan ${LL_NT(r.plan)}` });
+};
+dash.draw('idealMonthsBars', llTotalBars('ideal_months', 'Receipts per month against the plan', 'month'));
+dash.draw('idealWeeksBars', llTotalBars('ideal_weeks', 'Receipts per week against the plan', 'week'));
+const llRowsMsg = (tb, s, cols, empty) => {
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') { msg('Loading…'); return false; }
+  if (s.status === 'error') { msg('Couldn’t load this.'); return false; }
+  if (s.status !== 'ok') { msg('—'); return false; }
+  if (!(s.data || []).length) { msg(empty); return false; }
+  return true;
+};
+dash.draw('idealPlanRows', (tb) => {
+  const s = dash.data('ideal_plan');
+  if (!llRowsMsg(tb, s, 5, 'No receipts yet.')) return;
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.bucket; tr.insertCell().textContent = r.bucket === 'total' ? 'Total' : llCap(r.bucket);
+    [LL_NT(r.month_target), LL_NT(r.week_target), LL_NT(r.normal)].forEach((v) => { const c = tr.insertCell(); c.className = 'll-r'; c.textContent = v; });
+    tr.insertCell().textContent = r.why; });
+});
+dash.draw('idealMonthsRows', (tb) => {
+  const s = dash.data('ideal_months');
+  if (!llRowsMsg(tb, s, 5, 'No receipts in the time frame.')) return;
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.month; tr.insertCell().textContent = r.label;
+    [LL_NT(r.spent), LL_NT(r.plan), llSigned(r.diff)].forEach((v, i) => { const c = tr.insertCell(); c.className = 'll-r' + (i === 2 && r.diff > 0 ? ' ll-over' : ''); c.textContent = v; });
+    tr.insertCell().textContent = r.worst; });
+});
+
+// ---- Subscriptions (added Dec 18): repeating charges found in mail, kept as an attached file ----
+const LL_USD_NT = 32;
+const llSubMonthly = (r) => (/year/.test(r.cadence) ? r.amount / 12 : /quarter|3 months/.test(r.cadence) ? r.amount / 3 : /4 weeks/.test(r.cadence) ? r.amount * 13 / 12 : r.amount);
+const llSubRow = (r) => {
+  const raw = String(r.amount == null ? '' : r.amount).trim(), amount = parseFloat(raw) || 0, cur = String(r.currency || '').toUpperCase();
+  return { name: r.name, bucket: r.bucket, amount, currency: cur, cadence: r.cadence, status: String(r.status || 'active').toLowerCase(),
+    last_charge: r.last_charge, next_expected: r.next_expected, ended: r.ended, paid_with: r.paid_with, note: r.note,
+    typical: raw === '' ? 'Not known' : cur === 'USD' ? 'US$' + amount.toFixed(2) : LL_NT(amount) };
+};
+dash.calc('subs_rows', {
+  inputs: ['subs'],
+  title: 'Active subscriptions with their typical charge',
+  description: 'One row per subscription in the attached file that has not ended, with amounts read as numbers and the typical charge written in its own currency.',
+  fn: (subs) => subs.map(llSubRow).filter((r) => r.status !== 'ended'),
+});
+dash.calc('subs_ended', {
+  inputs: ['subs'],
+  title: 'Subscriptions that have ended',
+  description: 'Rows of the attached file marked ended, newest end date first, with the last known price where the mail gave one.',
+  fn: (subs) => subs.map(llSubRow).filter((r) => r.status === 'ended').sort((a, b) => (String(a.ended) < String(b.ended) ? 1 : -1)),
+});
+dash.calc('subs_summary', {
+  inputs: ['subs_rows'],
+  title: 'Monthly subscription totals',
+  description: 'For active subscriptions only: sum of the typical monthly charge billed in NT$, the sum billed in US$, both together with US$ turned into NT$ at a fixed guess of 32 to the dollar, and the soonest next expected charge.',
+  fn: (rows) => {
+    const nt = rows.filter((r) => r.currency !== 'USD').reduce((a, r) => a + llSubMonthly(r), 0);
+    const us = rows.filter((r) => r.currency === 'USD').reduce((a, r) => a + llSubMonthly(r), 0);
+    const next = rows.filter((r) => r.next_expected).sort((a, b) => (a.next_expected < b.next_expected ? -1 : 1))[0];
+    const fmt = (d) => { if (!d) return '—'; const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return m[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)); };
+    return [{ nt_month: LL_NT(nt), us_month: 'US$' + us.toFixed(2), all_month: LL_NT(nt + us * LL_USD_NT), count: rows.length,
+      next_name: next ? next.name : '—', next_date: next ? fmt(next.next_expected) : '—' }];
+  },
+});
+dash.draw('subsNt', LL.text('subs_summary', 'nt_month'));
+dash.draw('subsUs', LL.text('subs_summary', 'us_month'));
+dash.draw('subsAll', LL.text('subs_summary', 'all_month'));
+dash.draw('subsNextName', LL.text('subs_summary', 'next_name'));
+dash.draw('subsNextDate', LL.text('subs_summary', 'next_date'));
+dash.draw('subsRate', (el) => { el.textContent = 'NT$' + LL_USD_NT; });
+dash.draw('subsRows', (tb) => {
+  const s = dash.data('subs_rows');
+  if (!llRowsMsg(tb, s, 8, 'No subscriptions found yet.')) return;
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.name;
+    tr.insertCell().textContent = r.name; tr.insertCell().textContent = llCap(r.bucket || 'other');
+    const c = tr.insertCell(); c.className = 'll-r'; c.textContent = r.typical;
+    [r.cadence, r.last_charge, r.next_expected, r.paid_with, r.note].forEach((v) => { tr.insertCell().textContent = v || ''; }); });
+});
+dash.draw('subsEndedRows', (tb) => {
+  const s = dash.data('subs_ended');
+  if (!llRowsMsg(tb, s, 6, 'None ended that I could find.')) return;
+  s.data.forEach((r) => { const tr = tb.insertRow(); tr.dataset.key = r.name;
+    tr.insertCell().textContent = r.name; tr.insertCell().textContent = llCap(r.bucket || 'other');
+    const c = tr.insertCell(); c.className = 'll-r'; c.textContent = r.typical;
+    [r.cadence, r.ended, r.note].forEach((v) => { tr.insertCell().textContent = v || ''; }); });
+});
+
+// Slider: listeners only; it sets the client-side 'range' setting, the calcs above read it.
+const llRangeUI = (idx) => {
+  document.querySelectorAll('#ll-range-input').forEach((inp) => { if (document.activeElement !== inp) inp.value = String(idx); inp.setAttribute('aria-valuetext', LL_RANGES[idx].label); });
+  document.querySelectorAll('.ll-range-stops span').forEach((sp) => sp.classList.toggle('ll-on', Number(sp.dataset.stop) === idx));
+};
+const llSetRange = (idx) => {
+  idx = Math.max(0, Math.min(LL_RANGES.length - 1, Number(idx) || 0));
+  llRangeUI(idx);
+  if (llRange().v === LL_RANGES[idx].v) return;
+  Object.keys(window.LL_SEL || {}).forEach((k) => { window.LL_SEL[k] = null; });
+  dash.setParams({ range: LL_RANGES[idx].v });
+};
+document.querySelectorAll('#ll-range-input').forEach((inp) => {
+  inp.addEventListener('input', () => llRangeUI(Number(inp.value)));
+  inp.addEventListener('change', () => llSetRange(inp.value));
+});
+document.querySelectorAll('.ll-range-stops span').forEach((sp) => sp.addEventListener('click', () => llSetRange(sp.dataset.stop)));
+llRangeUI(Math.max(0, LL_RANGES.indexOf(llRange())));
+
+// Navigation: a Section dropdown (Time, Sleep, Money) and the pages inside it as tabs.
+const LL_PAGES = { time: 'time', apps: 'time', sleep: 'sleep', money: 'money', ideal: 'money', subs: 'money' };
+const LL_GROUP_FIRST = { time: 'time', sleep: 'sleep', money: 'money' };
 const llShow = (id, push) => {
-  if (id !== 'time' && id !== 'apps') id = 'time';
-  document.querySelectorAll('.ll-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'));
+  if (!LL_PAGES[id]) id = 'time';
+  const g = LL_PAGES[id];
+  const sel = document.getElementById('ll-group'); if (sel && sel.value !== g) sel.value = g;
+  let shown = 0;
+  document.querySelectorAll('.ll-tab').forEach((b) => { const on = b.dataset.group === g; b.hidden = !on; if (on) shown += 1; b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'); });
+  const row = document.getElementById('ll-subtabs'); if (row) row.hidden = shown < 2;
   document.querySelectorAll('section[role=tabpanel]').forEach((sec) => { sec.hidden = sec.id !== id; });
   if (push) dash.setLink(id);
 };
 document.querySelectorAll('.ll-tab').forEach((b) => b.addEventListener('click', () => llShow(b.dataset.tab, true)));
-const llHash = (location.hash || '').slice(1);
-if (llHash === 'apps' || llHash.indexOf('app-') === 0) llShow('apps', false);
-window.addEventListener('hashchange', () => { const k = (location.hash || '').slice(1); if (k === 'apps' || k === 'time') llShow(k, false); });
+document.querySelectorAll('#ll-group').forEach((sel) => sel.addEventListener('change', () => llShow(LL_GROUP_FIRST[sel.value] || 'time', true)));
+const llPageFor = (k) => (LL_PAGES[k] ? k : k.indexOf('app-') === 0 ? 'apps' : k.indexOf('spend-') === 0 ? 'money' : k.indexOf('ideal-') === 0 ? 'ideal' : k.indexOf('subs-') === 0 ? 'subs' : k.indexOf('sleep-') === 0 ? 'sleep' : 'time');
+llShow(llPageFor((location.hash || '').slice(1)), false);
+window.addEventListener('hashchange', () => { const k = (location.hash || '').slice(1); if (k) llShow(llPageFor(k), false); });
 
-document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('time'); dash.refresh('app'); }));
+document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('time'); dash.refresh('app'); dash.refresh('spend'); dash.refresh('spend_items'); }));
+
+// ---- Sleep on the Time tab (added Dec 18) ----
+dash.loader('sleep', { description: 'Turns the sleep tab into nights: night is the date you woke up; bedtime and wake time keep their own time zone offset (US Pacific before Apr 4 2026, Taipei after). Nights under 3 or over 12 hours asleep are marked as likely watch errors.', fn: ({answer}) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  const a = (answer && answer.values) ? answer : ((answer && answer.content) || {});
+  const values = Array.isArray(a.values) ? a.values : [];
+  const header = (values[0] || []).map((h) => String(h).trim());
+  const get = (r, k) => { const i = header.indexOf(k); return i < 0 || r[i] == null ? '' : String(r[i]).trim(); };
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const pad = (n) => String(n).padStart(2, '0');
+  const toDay = (v) => {
+    if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(v)) return v.slice(0, 10);
+    const m = v.match(/^([0-9]{4})[/]([0-9]{1,2})[/]([0-9]{1,2})/); if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    const n = Number(v); if (v !== '' && !isNaN(n) && n > 20000) return new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5).toISOString().slice(0, 10);
+    return '';
+  };
+  const ts = (v) => { const t = Date.parse(v); return isNaN(t) ? null : t; };
+  const rows = [];
+  for (const r of values.slice(1)) {
+    const night = toDay(get(r, 'night')), bed = ts(get(r, 'bedtime')), wake = ts(get(r, 'wake_time'));
+    if (!night || bed == null || wake == null || wake <= bed) continue;
+    const asleep = num(get(r, 'asleep_h'));
+    rows.push({ night, bed_ts: bed, wake_ts: wake, bed_local: get(r, 'bedtime').slice(11, 16), wake_local: get(r, 'wake_time').slice(11, 16),
+      asleep_h: asleep, deep_h: num(get(r, 'deep_h')), rem_h: num(get(r, 'rem_h')), score: num(get(r, 'score')),
+      off: asleep == null || asleep < 3 || asleep > 12 || (() => { const wh = +get(r, 'wake_time').slice(11, 13), bh = +get(r, 'bedtime').slice(11, 13); return wh < 3 || wh >= 15 || (bh >= 12 && bh < 18); })(), source: get(r, 'source') });
+  }
+  rows.sort((x, y) => (x.night < y.night ? -1 : 1));
+  return { columns: ['night', 'bed_local', 'wake_local', 'asleep_h', 'deep_h', 'rem_h', 'score', 'off', 'source', 'bed_ts', 'wake_ts'], rows };
+} });
+
+dash.calc('sleep_days', {
+  inputs: ['sleep', 'time'],
+  title: 'Each day, midnight to midnight',
+  description: 'For each day in the time frame (at most the latest 30, ending today in Taipei): the night that ended that morning (recorded, looks off, or no data) and the night that started that evening, clipped to the day, plus commute in, work or learning, and commute home from the time log. Minutes from midnight. Nights with no record are never filled in.',
+  fn: (sleep, time) => {
+    const H = 8 * 3600e3, day = (t) => new Date(t + H).toISOString().slice(0, 10);
+    const start = (d) => Date.parse(d + 'T00:00:00+08:00');
+    const key = (r) => String(r.event || '').toLowerCase().trim().replace(/[ -]+/g, '_');
+    const ev = time.slice().sort((a, b) => a.ts - b.ts).map((r) => ({ ts: r.ts, day: r.day, k: key(r) }));
+    const byNight = new Map(sleep.map((s) => [s.night, s]));
+    const out = [];
+    const list = llDayList(llWin(day(Date.now()), sleep.length ? sleep[0].night : null)).slice(-30);
+    for (const d of list) {
+      const d0 = start(d), d1 = d0 + 864e5;
+      const blocks = [];
+      const add = (kind, a, b, info) => { const x0 = Math.max(a, d0), x1 = Math.min(b, d1); if (x1 > x0) blocks.push({ kind, from: Math.round((x0 - d0) / 60e3), to: Math.round((x1 - d0) / 60e3), info: info || '' }); };
+      const label = (s) => `Night ending ${s.night}: ${s.bed_local} to ${s.wake_local}, ${s.asleep_h} h asleep` + (s.score != null ? `, score ${s.score}` : '');
+      const morning = byNight.get(d), evening = byNight.get(day(d1 + 1));
+      const night_state = !morning ? 'none' : morning.off ? 'off' : 'ok';
+      if (night_state === 'ok') add('sleep', morning.bed_ts, morning.wake_ts, label(morning));
+      if (evening && !evening.off) add('sleep', evening.bed_ts, evening.wake_ts, label(evening));
+      const arrive = ev.find((e) => e.k === 'arrive_work' && e.day === d);
+      const leave = arrive ? ev.find((e) => e.k === 'leave_work' && e.ts > arrive.ts && e.ts < arrive.ts + 16 * 3600e3) : null;
+      const weekend = [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
+      if (arrive) {
+        const lh = ev.filter((e) => e.k === 'leave_home' && e.ts < arrive.ts && e.ts > arrive.ts - 4 * 3600e3).pop();
+        if (lh) add('commute', lh.ts, arrive.ts, 'Commute in');
+      }
+      if (arrive && leave) add(weekend ? 'learning' : 'work', arrive.ts, leave.ts, weekend ? 'Learning at the office' : 'At work');
+      if (leave) {
+        const ah = ev.find((e) => e.k === 'arrive_home' && e.ts > leave.ts && e.ts < leave.ts + 6 * 3600e3);
+        if (ah) add('commute', leave.ts, ah.ts, 'Commute home');
+      }
+      out.push({ day: d, night_state, night_h: night_state === 'ok' ? morning.asleep_h : null, blocks });
+    }
+    return out;
+  },
+});
+
+dash.calc('sleep_summary', {
+  inputs: ['sleep'],
+  title: 'Sleep summary',
+  description: 'Last night (the night that ended this morning, Taipei), the average hours asleep over recorded nights in the chosen time frame with how many of its nights went in, and the average since moving back on Apr 4 2026 with its count. Nights marked looks off (under 3 or over 12 hours) and nights with no record are left out; nothing is estimated.',
+  fn: (sleep) => {
+    const H = 8 * 3600e3, day = (t) => new Date(t + H).toISOString().slice(0, 10);
+    const today = day(Date.now());
+    const w = llWin(today, sleep.length ? sleep[0].night : null);
+    const ok = sleep.filter((s) => !s.off);
+    const recent = ok.filter((s) => s.night >= w.from && s.night <= w.to);
+    const base = ok.filter((s) => s.night >= '2026-04-04');
+    const avg = (rs) => rs.reduce((a, s) => a + s.asleep_h, 0) / rs.length;
+    const last = sleep.find((s) => s.night === today);
+    return [{
+      last_night_h: !last ? 'no data' : last.off ? 'looks off' : last.asleep_h.toFixed(1) + ' h',
+      last_night_day: !last ? 'nothing recorded for last night' : 'bed ' + last.bed_local + ', up ' + last.wake_local,
+      avg_14: recent.length ? avg(recent).toFixed(1) + ' h' : 'no data',
+      cover_14: recent.length + ' of ' + w.days + ' nights recorded',
+      chart_span: w.days > 30 ? 'the latest 30 days' : 'the ' + w.days + ' days in the time frame',
+      baseline: base.length ? avg(base).toFixed(1) + ' h' : 'no data',
+      baseline_n: 'from ' + base.length + ' recorded nights',
+      last_night: sleep.length ? sleep[sleep.length - 1].night : 'no nights yet',
+    }];
+  },
+});
+
+['slLastNight:last_night_h', 'slLastNightDay:last_night_day', 'slAvg:avg_14', 'slCover:cover_14', 'slBase:baseline', 'slBaseN:baseline_n', 'slLast:last_night', 'slSpan:chart_span']
+  .forEach((p) => { const [n, f] = p.split(':'); dash.draw(n, LL.text('sleep_summary', f)); });
+
+dash.draw('dayClock', (el) => {
+  const s = dash.data('sleep_days');
+  if (!LL.state(el, s)) return;
+  el.replaceChildren();
+  const rows = (s.data || []).slice().reverse();
+  const kinds = [['sleep', 'Sleep', dash.colors[4] || dash.colors[0]], ['commute', 'Commute', dash.colors[1]], ['work', 'At work', dash.colors[0]], ['learning', 'Learning', dash.colors[3]]];
+  const color = Object.fromEntries(kinds.map((k) => [k[0], k[2]]));
+  const legend = document.createElement('div'); legend.className = 'll-legend';
+  kinds.concat([['none', 'No sleep data', 'var(--color-fg-muted)']]).forEach((k) => { const sp = document.createElement('span'); const sw = document.createElement('i'); sw.style.background = k[2]; if (k[0] === 'none') sw.style.opacity = 0.35; sp.appendChild(sw); sp.appendChild(document.createTextNode(k[1])); legend.appendChild(sp); });
+  el.appendChild(legend);
+  const tip = LL.tip(el);
+  const w = Math.max(260, LL.width(el)), row = rows.length > 16 ? 20 : 26, lw = 46, rw = w < 420 ? 62 : 84, m = { t: 4, b: 22 };
+  const h = m.t + m.b + rows.length * row;
+  const x = d3.scaleLinear().domain([0, 1440]).range([lw + 6, w - rw]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.day)).range([m.t, h - m.b]).padding(0.25);
+  const svg = d3.select(el).insert('svg', '.ll-tip').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h)
+    .attr('role', 'img').attr('aria-label', `Sleep, commute and work placed on a 24-hour line for each of the last ${rows.length} days`);
+  const hrs = w < 420 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24];
+  svg.append('g').attr('class', 'grid').selectAll('line').data(hrs).join('line')
+    .attr('x1', (v) => x(v * 60)).attr('x2', (v) => x(v * 60)).attr('y1', m.t).attr('y2', h - m.b);
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues(hrs.map((v) => v * 60)).tickFormat((v) => String(v / 60).padStart(2, '0') + ':00').tickSize(0)).call((g) => g.select('.domain').remove());
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-label')
+    .attr('x', lw).attr('y', (r) => y(r.day) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.day.slice(5).replace('-', '/'));
+  const place = (ev, r) => { const sv = el.querySelector('svg'); tip.hidden = false; tip.style.left = '0px'; tip.style.top = Math.max(0, sv.getBoundingClientRect().top - el.getBoundingClientRect().top + y(r.day) / h * sv.clientHeight - 30) + 'px'; };
+  // Missing or off nights: a grey block over the early hours, clearly not sleep color.
+  const gaps = rows.filter((r) => r.night_state !== 'ok');
+  const gg = svg.append('g').selectAll('g').data(gaps).join('g')
+    .on('pointerenter pointermove', (ev, r) => { tip.textContent = r.night_state === 'off' ? `Night ending ${r.day}: the watch's reading looks off, so it's left out` : `No sleep record for the night ending ${r.day}`; place(ev, r); })
+    .on('pointerleave', () => { tip.hidden = true; });
+  gg.append('rect').attr('x', x(0)).attr('width', x(420) - x(0)).attr('y', (r) => y(r.day)).attr('height', y.bandwidth()).attr('rx', 2)
+    .style('fill', 'var(--color-fg-muted)').style('opacity', 0.18).style('stroke', 'var(--color-fg-muted)').style('stroke-dasharray', '3 2');
+  gg.append('text').attr('class', 'll-label').attr('x', x(0) + 6).attr('y', (r) => y(r.day) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .style('font-size', '11px').text((r) => (r.night_state === 'off' ? 'looks off' : 'no data'));
+  const hm = (mm) => Math.floor(mm / 60) + 'h ' + String(mm % 60).padStart(2, '0') + 'm';
+  const clock = (mm) => String(Math.floor(mm / 60) % 24).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+  const segs = []; rows.forEach((r) => r.blocks.forEach((b) => segs.push({ r, b })));
+  svg.append('g').selectAll('rect').data(segs).join('rect')
+    .attr('x', (d) => x(d.b.from)).attr('width', (d) => Math.max(1, x(d.b.to) - x(d.b.from))).attr('y', (d) => y(d.r.day)).attr('height', y.bandwidth())
+    .attr('rx', 2).style('fill', (d) => color[d.b.kind])
+    .on('pointerenter pointermove', (ev, d) => { tip.textContent = d.b.kind === 'sleep' ? d.b.info : `${d.r.day} · ${d.b.info} ${clock(d.b.from)} to ${clock(d.b.to)} (${hm(d.b.to - d.b.from)})`; place(ev, d.r); })
+    .on('pointerleave', () => { tip.hidden = true; });
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'll-val')
+    .attr('x', w - rw + 6).attr('y', (r) => y(r.day) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((r) => (r.night_state === 'ok' ? r.night_h.toFixed(1) + 'h sleep' : r.night_state === 'off' ? 'looks off' : 'no data'));
+});
+
+document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('sleep'); }));
+// ---- end sleep ----
+
+// ---- Sleep tab (added Dec 18) ----
+const spMin = (hhmm) => { const v = (+hhmm.slice(0, 2)) * 60 + (+hhmm.slice(3, 5)); return v >= 1080 ? v - 1440 : v; };
+const spWk = (hhmm) => (+hhmm.slice(0, 2)) * 60 + (+hhmm.slice(3, 5));
+const spClock = (m) => { const v = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+const spMean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const spSd = (a) => { const m = spMean(a); return Math.sqrt(spMean(a.map((v) => (v - m) * (v - m)))); };
+const spWin = (sleep) => llWin(llDayOf(Date.now()), sleep.length ? sleep[0].night : null);
+const spStats = (rs) => rs.length ? {
+  nights: rs.length,
+  asleep: spMean(rs.map((s) => s.asleep_h)),
+  bed: spMean(rs.map((s) => spMin(s.bed_local))),
+  wake: spMean(rs.map((s) => spWk(s.wake_local))),
+  score: rs.some((s) => s.score != null) ? spMean(rs.filter((s) => s.score != null).map((s) => s.score)) : null,
+} : { nights: 0 };
+
+dash.calc('sleep_insight', {
+  inputs: ['sleep'],
+  title: 'Sleep in the time frame',
+  description: 'Over recorded nights in the chosen time frame (ending today, Taipei): average hours asleep and how many of the frame’s nights were recorded, typical bedtime and wake-up (average clock time, each in the time zone you were in) with how much they vary, average sleep score, and average deep and REM hours. Nights marked as watch errors (under 3 or over 12 hours) are left out.',
+  fn: (sleep) => {
+    const w = spWin(sleep);
+    const rs = sleep.filter((s) => !s.off && s.night >= w.from && s.night <= w.to);
+    const st = spStats(rs), hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + Math.round(m % 60) + 'm';
+    const deep = rs.filter((s) => s.deep_h != null), rem = rs.filter((s) => s.rem_h != null);
+    return [{
+      span: llShort(w.from) + ' to ' + llShort(w.to) + ', ' + rs.length + ' of ' + w.days + ' nights recorded',
+      avg: rs.length ? st.asleep.toFixed(1) + ' h' : 'no data',
+      count: rs.length + ' of ' + w.days + ' nights recorded',
+      bed: rs.length ? spClock(st.bed) : 'no data',
+      bed_spread: rs.length > 1 ? 'varies by about ' + hm(spSd(rs.map((s) => spMin(s.bed_local)))) : 'needs more nights',
+      wake: rs.length ? spClock(st.wake) : 'no data',
+      wake_spread: rs.length > 1 ? 'varies by about ' + hm(spSd(rs.map((s) => spWk(s.wake_local)))) : 'needs more nights',
+      score: st.score != null ? String(Math.round(st.score)) : 'no data',
+      stages: deep.length && rem.length ? 'deep ' + spMean(deep.map((s) => s.deep_h)).toFixed(1) + ' h, REM ' + spMean(rem.map((s) => s.rem_h)).toFixed(1) + ' h' : 'no stage data',
+    }];
+  },
+});
+
+dash.calc('sleep_nights', {
+  inputs: ['sleep'],
+  title: 'Each night in the time frame',
+  description: 'One row per day in the chosen time frame: whether the night that ended that morning was recorded, looks off, or has no data, and for recorded nights the bedtime and wake-up as minutes from midnight (negative before midnight) and hours asleep.',
+  fn: (sleep) => {
+    const w = spWin(sleep), by = new Map(sleep.map((s) => [s.night, s]));
+    return llDayList(w).map((d) => {
+      const s = by.get(d);
+      if (!s) return { day: d, state: 'none' };
+      if (s.off) return { day: d, state: 'off', asleep: s.asleep_h };
+      return { day: d, state: 'ok', bed: spMin(s.bed_local), wake: spWk(s.wake_local), asleep: s.asleep_h, score: s.score, bed_local: s.bed_local, wake_local: s.wake_local };
+    });
+  },
+});
+
+dash.calc('sleep_by_bedtime', {
+  inputs: ['sleep'],
+  title: 'Sleep by bedtime',
+  description: 'Recorded nights in the time frame grouped by when you fell asleep (before 00:30, 00:30 to 01:30, 01:30 to 02:30, after 02:30), with average hours asleep, wake-up and score for each group. Groups with no nights are left out.',
+  fn: (sleep) => {
+    const w = spWin(sleep);
+    const groups = [['Before 00:30', -9999, 30], ['00:30 to 01:30', 30, 90], ['01:30 to 02:30', 90, 150], ['After 02:30', 150, 9999]];
+    const rs = sleep.filter((s) => !s.off && s.night >= w.from && s.night <= w.to);
+    return groups.map(([g, a, b]) => { const st = spStats(rs.filter((s) => { const m = spMin(s.bed_local); return m >= a && m < b; })); return { group: g, nights: st.nights, asleep: st.asleep, wake: st.wake, score: st.score }; })
+      .filter((r) => r.nights > 0);
+  },
+});
+
+dash.calc('sleep_compare', {
+  inputs: ['sleep'],
+  title: 'Weekdays, weekends, US and Taiwan',
+  description: 'Weekday mornings (Mon to Fri) and weekend mornings (Sat, Sun) within the time frame, then all recorded nights before Apr 4 2026 (US) and from Apr 4 2026 (Taiwan) regardless of the time frame. Average hours asleep, bedtime, wake-up and score. Watch-error nights left out.',
+  fn: (sleep) => {
+    const w = spWin(sleep), ok = sleep.filter((s) => !s.off);
+    const inW = ok.filter((s) => s.night >= w.from && s.night <= w.to);
+    const wkend = (s) => [0, 6].includes(new Date(s.night + 'T00:00:00Z').getUTCDay());
+    return [
+      ['Weekday mornings', inW.filter((s) => !wkend(s))], ['Weekend mornings', inW.filter(wkend)],
+      ['In the US, to Apr 3', ok.filter((s) => s.night < '2026-04-04')], ['In Taiwan, from Apr 4', ok.filter((s) => s.night >= '2026-04-04')],
+    ].map(([g, rs]) => Object.assign({ group: g }, spStats(rs)));
+  },
+});
+
+dash.calc('sleep_months', {
+  inputs: ['sleep'],
+  title: 'Sleep by month',
+  description: 'For each month in the time frame, newest first: recorded nights out of that month’s days inside the time frame, then average hours asleep, bedtime, wake-up, score, deep and REM hours over recorded nights. Watch-error nights are left out and not counted as recorded.',
+  fn: (sleep) => {
+    const w = spWin(sleep), days = new Map();
+    llDayList(w).forEach((d) => days.set(d.slice(0, 7), (days.get(d.slice(0, 7)) || 0) + 1));
+    const rs = sleep.filter((s) => !s.off && s.night >= w.from && s.night <= w.to);
+    return [...days.keys()].sort().reverse().map((mo) => {
+      const g = rs.filter((s) => s.night.slice(0, 7) === mo), st = spStats(g);
+      const avgOf = (k) => { const v = g.filter((s) => s[k] != null); return v.length ? spMean(v.map((s) => s[k])) : null; };
+      return Object.assign({ month: mo, days: days.get(mo), deep: avgOf('deep_h'), rem: avgOf('rem_h') }, st);
+    });
+  },
+});
+
+[['spSpan', 'span'], ['spAvg', 'avg'], ['spCount', 'count'], ['spBed', 'bed'], ['spBedSd', 'bed_spread'], ['spWake', 'wake'], ['spWakeSd', 'wake_spread'], ['spScore', 'score'], ['spStages', 'stages']]
+  .forEach(([n, f]) => dash.draw(n, LL.text('sleep_insight', f)));
+
+const spRows = (tb, id, cols, empty, cells) => {
+  const s = dash.data(id);
+  tb.replaceChildren();
+  const msg = (t) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols; td.className = 'll-empty'; td.textContent = t; };
+  if (s.status === 'loading') return msg('Loading…');
+  if (s.status === 'error') return msg('Couldn’t load this.');
+  if (s.status !== 'ok') return msg('—');
+  if (!(s.data || []).length) return msg(empty);
+  s.data.forEach((r) => { const tr = tb.insertRow(); cells(r).forEach((v, i) => { const c = tr.insertCell(); if (i) c.className = 'll-r'; c.textContent = v; }); });
+};
+const spH = (v) => (v == null ? '—' : v.toFixed(1) + ' h');
+const spSc = (v) => (v == null ? '—' : String(Math.round(v)));
+const spMonth = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+
+dash.draw('bedGroupRows', (tb) => spRows(tb, 'sleep_by_bedtime', 5, 'No recorded nights in the time frame.', (r) => [r.group, String(r.nights), spH(r.asleep), spClock(r.wake), spSc(r.score)]));
+dash.draw('compareRows', (tb) => spRows(tb, 'sleep_compare', 6, 'No recorded nights.', (r) => (r.nights ? [r.group, String(r.nights), spH(r.asleep), spClock(r.bed), spClock(r.wake), spSc(r.score)] : [r.group, '0', 'no data', '—', '—', '—'])));
+dash.draw('monthRows', (tb) => spRows(tb, 'sleep_months', 8, 'No months in the time frame.', (r) => (r.nights
+  ? [spMonth(r.month), r.nights + ' of ' + r.days, spH(r.asleep), spClock(r.bed), spClock(r.wake), spSc(r.score), spH(r.deep), spH(r.rem)]
+  : [spMonth(r.month), '0 of ' + r.days, 'no data', '—', '—', '—', '—', '—'])));
+
+dash.draw('bedGroupBars', (el) => {
+  const s = dash.data('sleep_by_bedtime');
+  if (!LL.state(el, s)) return;
+  LL.hbars(el, s.data || [], { label: 'group', value: 'asleep', right: 120, color: (r, i) => dash.colors[4] || dash.colors[0],
+    aria: 'Average hours asleep by bedtime group', empty: 'No recorded nights in the time frame.',
+    text: (r) => r.asleep.toFixed(1) + ' h, up ' + spClock(r.wake),
+    tip: (r) => `${r.group}: ${r.asleep.toFixed(1)} h asleep over ${r.nights} nights, up around ${spClock(r.wake)}` + (r.score != null ? `, score ${Math.round(r.score)}` : '') });
+});
+
+dash.draw('sleepWindow', (el) => {
+  const s = dash.data('sleep_nights');
+  if (!LL.state(el, s)) return;
+  el.replaceChildren();
+  const rows = s.data || [];
+  const ok = rows.filter((r) => r.state === 'ok');
+  if (!ok.length) { const p = document.createElement('p'); p.className = 'll-empty'; p.textContent = 'No recorded nights in the time frame.'; el.appendChild(p); return; }
+  const tip = LL.tip(el);
+  const w = Math.max(260, LL.width(el)), h = 240, m = { t: 8, r: 8, b: 40, l: 44 };
+  const lo = Math.min(-120, d3.min(ok, (r) => r.bed) - 30), hi = Math.max(600, d3.max(ok, (r) => r.wake) + 30);
+  const x = d3.scaleBand().domain(rows.map((r) => r.day)).range([m.l, w - m.r]).padding(rows.length > 60 ? 0.1 : 0.25);
+  const y = d3.scaleLinear().domain([lo, hi]).range([m.t, h - m.b - 14]);
+  const svg = d3.select(el).insert('svg', '.ll-tip').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h)
+    .attr('role', 'img').attr('aria-label', `Bedtime and wake-up for ${ok.length} recorded nights out of ${rows.length} days`);
+  const ticks = d3.range(Math.ceil(lo / 120) * 120, hi + 1, 120);
+  svg.append('g').attr('class', 'grid').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v));
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'll-label').attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.35em').attr('text-anchor', 'end').text((v) => spClock(v));
+  const avgBed = spMean(ok.map((r) => r.bed)), avgWake = spMean(ok.map((r) => r.wake));
+  [avgBed, avgWake].forEach((v) => svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(v)).attr('y2', y(v))
+    .style('stroke', 'var(--color-fg)').style('stroke-dasharray', '4 3').style('opacity', 0.6));
+  const show = (ev, r) => {
+    tip.hidden = false;
+    tip.textContent = r.state === 'ok' ? `${r.day}: asleep ${r.bed_local}, up ${r.wake_local}, ${r.asleep} h` + (r.score != null ? `, score ${r.score}` : '')
+      : r.state === 'off' ? `${r.day}: the watch's reading looks off, left out` : `${r.day}: no sleep data`;
+    const px = x(r.day) + x.bandwidth() / 2;
+    tip.style.left = Math.min(Math.max(0, px - 80), el.clientWidth - 200) + 'px'; tip.style.top = '0px';
+  };
+  svg.append('g').selectAll('rect').data(ok).join('rect')
+    .attr('x', (r) => x(r.day)).attr('width', Math.max(1, x.bandwidth())).attr('y', (r) => y(r.bed)).attr('height', (r) => Math.max(1, y(r.wake) - y(r.bed)))
+    .attr('rx', x.bandwidth() > 4 ? 2 : 0).style('fill', dash.colors[4] || dash.colors[0]);
+  const sy = h - m.b - 4;
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x(r.day)).attr('width', Math.max(1, x.bandwidth())).attr('y', sy).attr('height', 8)
+    .style('fill', (r) => (r.state === 'ok' ? (dash.colors[4] || dash.colors[0]) : 'var(--color-fg-muted)'))
+    .style('opacity', (r) => (r.state === 'ok' ? 1 : r.state === 'off' ? 0.45 : 0.2));
+  svg.append('g').selectAll('rect').data(rows).join('rect').attr('class', 'll-hit')
+    .attr('x', (r) => x(r.day) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', h - m.t - m.b + 6)
+    .style('fill', 'transparent').on('pointerenter pointermove', show).on('pointerleave', () => { tip.hidden = true; });
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((w - m.l) / 70))));
+  svg.append('g').selectAll('text').data(rows.filter((r, i) => i % every === 0 || i === rows.length - 1)).join('text').attr('class', 'll-label')
+    .attr('x', (r) => x(r.day) + x.bandwidth() / 2).attr('y', h - 8).attr('text-anchor', 'middle').text((r) => llShort(r.day));
+});
+// ---- end sleep tab ----
 </script>

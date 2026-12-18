@@ -24,6 +24,22 @@ and d3.
   `leave_home`, `arrive_work`, `leave_work`, `arrive_home`.
 - Latest day hour by hour, logs per day, hours by event, recent entries.
 
+The page opens on a Section dropdown: Time (Time, Apps), Sleep, and Money
+(Spending, Ideal, Subscriptions). A time-frame slider at the top (7 days to
+all) drives the charts.
+
+**Sleep**
+- Nights from the Garmin export (one row per night in the `sleep` tab), on their
+  own page. Missed nights show as gaps; likely watch errors are left out.
+
+**Money**
+- Spending: latest week against a 12-week normal by bucket, monthly buckets,
+  time of day, weekday vs weekend, by calendar block, food by meal, a rolling
+  7-day chart, and latest receipts. Tap a bar for details.
+- Ideal: a monthly plan (example figures in `LL_IDEAL`) and receipts against
+  it by week and month.
+- Subscriptions: repeating charges read from a private attached file.
+
 **Apps**
 - App opens today, apps opened today, most opened over 7 days.
 - Opens per app and opens per day.

@@ -26,7 +26,7 @@ const SPEND_COLUMNS = [
   'time',        // HH:mm when known, else blank
   'amount',      // TWD, always positive; meaning comes from txn_type
   'txn_type',    // purchase | refund | transfer | investment | income | review
-  'category',    // from category_rules, blank for transfers
+  'bucket',      // food | essentials | fun | learning | other; blank for transfers
   'merchant',    // store / counterparty name as the source shows it
   'source',      // ctbc_topup | einvoice | card_statement | manual ...
   'account',     // plain label, no numbers: "CTBC bank -> LINE Pay Money"
@@ -34,6 +34,11 @@ const SPEND_COLUMNS = [
   'match_id',    // id of the row this one duplicates (set by matching)
   'note',
   'imported_at',
+  'time_of_day', // morning 5-11 | midday 11-14 | afternoon 14-17 | evening 17-21 | night 21-5
+  'day_type',    // weekday | weekend
+  'cal_block',   // calendar/office/logged block covering the purchase time, blank if none
+  'pay_method',  // LINE Pay / card / cash when the data shows it, else blank
+  'meal',        // food only: breakfast 5:00-10:30 | lunch 10:30-14:30 | afternoon snack 14:30-17:00 | dinner 17:00-21:00 | late-night 21:00-5:00
 ];
 
 const CTBC_QUERY = 'from:bank.csc@inib.ctbcbank.com subject:方便付交易結果通知';
@@ -131,6 +136,9 @@ function parseCtbcTopup_(msg, id) {
     '',
     isLinePay ? 'top-up' : 'unknown 方便付 type, check',
     new Date(),
+    '', '', '',    // time_of_day, day_type, cal_block: filled for purchases only
+    isLinePay ? 'LINE Pay' : '',
+    '',            // meal: food purchases only
   ];
 }
 

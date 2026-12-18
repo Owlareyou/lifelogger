@@ -48,7 +48,20 @@ load these, keyed by invoice number so re-runs are safe.
 
 ## `spend` tab
 
-`id | date | time | amount | txn_type | category | merchant | source | account | counted | match_id | note | imported_at`
+`id | date | time | amount | txn_type | bucket | merchant | source | account | counted | match_id | note | imported_at | time_of_day | day_type | cal_block | pay_method | meal`
+
+`build/build_spend.py` turns the cleaned e-invoice tables into `spend` rows
+and fills the derived columns. The calendar blocks it reads for `cal_block`
+(`build/calendar_blocks.json`) are built locally from your own calendars and
+stay out of the repo. The dashboard's Spending view reads this tab live.
+
+- `time_of_day`, `day_type`: from the purchase time (weekday / weekend).
+- `cal_block`: the calendar or logged block covering the purchase, blank if none.
+- `pay_method`: LINE Pay / card / cash when a source shows it, else blank
+  (e-invoices carry no payment field).
+- `meal` (food only): breakfast 5:00-10:30, lunch 10:30-14:30, afternoon
+  snack 14:30-17:00, dinner 17:00-21:00, late-night 21:00-5:00. Change the
+  ranges in `build/build_spend.py` (`MEALS`).
 
 - `amount` is always positive TWD; `txn_type` gives its meaning: `purchase`,
   `refund`, `transfer`, `investment`, `income`, `review` (couldn't tell).
@@ -73,13 +86,13 @@ load these, keyed by invoice number so re-runs are safe.
 4. Cash purchases count through their e-invoice; cash with no invoice stays a
    visible gap.
 
-## Categories
+## Buckets
 Rules live in a `category_rules` tab, seeded from `category_rules.csv`: a
 regex on the store name (and item names when the e-invoice has them) ->
-category. First match wins; no match -> `Uncategorized`, reviewed weekly.
+bucket. First match wins; no match -> `other`, reviewed weekly.
 
-Categories: Food, Transport, Shopping, Fun, Bills, Learning, Self care (gym
-included), Other, plus Uncategorized.
+Buckets: food, essentials (bills, transport, household, pet supplies), fun
+(includes other shopping), learning, other.
 
 ## Setup (standalone Apps Script project)
 Kept apart from the Shortcut web app on purpose: that one is reachable by
@@ -99,10 +112,9 @@ Permissions: Gmail is read-only (`gmail.readonly` via the REST API;
 or deletes mail.
 
 ## Next
-- Load the cleaned e-invoice tables into the `spend` tab.
 - Bank statement importer (salary, ATM, transfers).
 - Income from payslips.
 - `category_rules` tab + categorizer, then the matching pass.
-- Money view on the dashboard: month total by category, income, gaps.
+- Money view: income and savings next to spending, once that data exists.
 
 Never in this repo: the Sheet id, any CSV export, statements, amounts.

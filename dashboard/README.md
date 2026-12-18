@@ -8,8 +8,18 @@ provides `dash.loader`, `dash.calc`, `dash.draw`, `dash.data`, `dash.colors`
 and d3.
 
 ## Files
-- `index.html`: the whole page: styles, markup, the two loaders, the
-  calculations and the charts.
+- `index.html`: the page markup and the list of files it loads, in order.
+- `styles.css`: the page's styles.
+- `core.js`: helpers every page uses (time-frame window, drawing helpers,
+  spending buckets, bar charts, tap-to-select).
+- `time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`:
+  one file per page, each with its own loaders, calculations and charts.
+  `sleep.js` also draws the sleep card on the Time page.
+- `nav.js`: the top bar: time-frame slider, Section dropdown and tabs, and
+  the refresh button.
+
+Each file runs in its own scope, so a name that another file needs is put on
+`window` at the end of the file that defines it.
 - `loader.js`: the Sheet-to-rows loader on its own (the same function the
   page registers for `time` and `app`), for reading or testing.
 - `datasets.example.json`: the two data sources with `YOUR_SHEET_ID` as a

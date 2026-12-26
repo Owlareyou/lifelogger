@@ -59,6 +59,17 @@ day, else +-1 day; each invoice used once) gets `counted = FALSE` and
 `match_id`. Re-running changes nothing. `--test` runs its own check. In
 practice the card's 交易日 is the invoice day.
 
+## Monthly statement run
+1. Gmail -> Drive: `saveCtbcStatements()` in `Code.gs` copies each new statement
+   PDF into the Drive folder "LifeLog statements" (drive.file scope: it sees only
+   what it made). `installStatementTrigger()` runs it daily at about 7.
+2. Drive -> Mac: Google Drive for desktop syncs that folder.
+3. Mac -> Sheet: `money/run_monthly.py --send` reads new PDFs and posts the rows
+   to the web app (log `spend`); the web app matches them to e-invoices already
+   in the tab and upserts by id. `sh money/install_monthly.sh` runs it daily at
+   09:40 (nothing happens until a new statement arrives). Statements already
+   sent are listed in `~/Library/Application Support/LifeLog/statements_sent.txt`.
+
 ## `spend` tab
 
 `id | date | time | amount | txn_type | bucket | merchant | source | account | counted | match_id | note | imported_at | time_of_day | day_type | cal_block | pay_method | meal`

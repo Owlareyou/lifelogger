@@ -6,8 +6,16 @@
  *   importCtbcTopups()  reads CTBC "方便付交易結果通知" mails (bank -> LINE Pay
  *                       Money top-ups) and appends them to the `spend` tab as
  *                       txn_type "transfer", counted = FALSE.
+ *   saveCtbcStatements() copies each CTBC e-statement PDF (monthly mail from
+ *                       ebill@estats.ctbcbank.com) into the Drive folder
+ *                       "LifeLog statements", which Google Drive for desktop
+ *                       syncs to the Mac; the Mac reads it (money/run_monthly.sh).
  * Safe to run any number of times: each mail becomes one row keyed by its
- * Gmail message id, and ids already in the tab are skipped.
+ * Gmail message id, and ids already in the tab are skipped; a statement file
+ * already in the folder is not copied again.
+ *
+ * Drive is used through the Drive REST API with the drive.file scope only: the
+ * script sees just the folder and files it created itself.
  *
  * Gmail is read through the Gmail REST API with the gmail.readonly scope only
  * (GmailApp would ask for full mail access). Nothing is sent, labeled or
@@ -16,6 +24,7 @@
  * Script Properties (Project Settings > Script Properties):
  *   SHEET_ID        the LifeLog spreadsheet id (from its URL). Required.
  *   LOOKBACK_DAYS   optional; first run looks back this far (default 400).
+ *   STATEMENT_FOLDER_ID  set by saveCtbcStatements() on its first run.
  * Keep both out of the public repo.
  */
 
@@ -96,6 +105,88 @@ function installDailyTrigger() {
     .filter(t => t.getHandlerFunction() === 'importCtbcTopups')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('importCtbcTopups').timeBased().everyDays(1).atHour(6).create();
+}
+
+// ---------- bank e-statements -> Drive ----------
+
+const STATEMENT_QUERY = 'from:ebill@estats.ctbcbank.com subject:電子對帳單 has:attachment';
+const STATEMENT_FOLDER = 'LifeLog statements';
+
+/** Copy statement PDFs not yet in the Drive folder. Logs file names only. */
+function saveCtbcStatements() {
+  const folder = statementFolder_();
+  const have = new Set(driveList_(folder).map(f => f.name));
+  let saved = 0;
+  listMessageIds_(STATEMENT_QUERY + ' newer_than:400d').forEach(mid => {
+    const msg = getMessage_(mid);
+    pdfParts_(msg.payload).forEach(part => {
+      const name = part.filename;
+      if (have.has(name)) return;
+      const data = gmailGet_('https://gmail.googleapis.com/gmail/v1/users/me/messages/' + mid +
+        '/attachments/' + part.body.attachmentId).data;
+      driveUpload_(folder, name, Utilities.base64DecodeWebSafe(data));
+      have.add(name);
+      saved += 1;
+      Logger.log('saved ' + name);
+    });
+  });
+  Logger.log(saved + ' new statement(s)');
+}
+
+/** Run once: checks for new statements every day at about 7 (the mail comes mid-month). */
+function installStatementTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'saveCtbcStatements')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('saveCtbcStatements').timeBased().everyDays(1).atHour(7).create();
+}
+
+function pdfParts_(payload) {
+  const out = [];
+  (function walk(p) {
+    if (!p) return;
+    if (p.filename && /\.pdf$/i.test(p.filename) && p.body && p.body.attachmentId) out.push(p);
+    (p.parts || []).forEach(walk);
+  })(payload);
+  return out;
+}
+
+function statementFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('STATEMENT_FOLDER_ID');
+  if (id) return id;
+  const res = driveFetch_('https://www.googleapis.com/drive/v3/files', {
+    method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ name: STATEMENT_FOLDER, mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  props.setProperty('STATEMENT_FOLDER_ID', res.id);
+  return res.id;
+}
+
+function driveList_(folderId) {
+  const q = encodeURIComponent("'" + folderId + "' in parents and trashed = false");
+  return driveFetch_('https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=files(id,name)&q=' + q).files || [];
+}
+
+function driveUpload_(folderId, name, bytes) {
+  const boundary = 'lifelog' + Date.now();
+  const meta = JSON.stringify({ name: name, parents: [folderId], mimeType: 'application/pdf' });
+  const head = Utilities.newBlob('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    meta + '\r\n--' + boundary + '\r\nContent-Type: application/pdf\r\n\r\n').getBytes();
+  const tail = Utilities.newBlob('\r\n--' + boundary + '--').getBytes();
+  return driveFetch_('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+    method: 'post', contentType: 'multipart/related; boundary=' + boundary,
+    payload: head.concat(bytes, tail),
+  });
+}
+
+function driveFetch_(url, opts) {
+  const o = Object.assign({ headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }, opts || {});
+  const res = UrlFetchApp.fetch(url, o);
+  if (res.getResponseCode() >= 300) {
+    throw new Error('Drive API ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  }
+  return JSON.parse(res.getContentText());
 }
 
 // ---------- parsing ----------

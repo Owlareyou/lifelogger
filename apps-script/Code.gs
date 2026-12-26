@@ -10,6 +10,14 @@
  * Dec 26 2026: adds log "signals": one tab for raw time signals (Garmin sleep,
  * geofence pings, evening tags), start | end | type | value | source. Rows are
  * upserted by id, so re-sending or re-tagging replaces instead of doubling.
+ *
+ * Dec 26 2026: adds log "spend": bank statement rows (from money/ctbc_statement.py
+ * and money/match_spend.py on the Mac) go straight into the existing `spend` tab,
+ * matched to its header by name and upserted by id. Only rows whose source is
+ * ctbc_stmt can be replaced, so e-invoice and top-up rows are never touched.
+ * Incoming bank debits are matched to e-invoices already in the tab (same
+ * amount, same day else +-1 day, each invoice once; rules in money/README.md):
+ * a matched bank row gets counted FALSE and match_id = the e-invoice id.
  */
 
 const TZ = 'Asia/Taipei';
@@ -42,6 +50,16 @@ function doPost(e) {
     lock.waitLock(20000);
     try {
       return reply_(logSignals_(body));
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  if (body.log === 'spend') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      return reply_(logSpend_(body));
     } finally {
       lock.releaseLock();
     }
@@ -121,6 +139,95 @@ function logSignals_(body) {
     else { sh.appendRow(row); at.set(row[0], sh.getLastRow()); added += 1; }
   });
   return { ok: true, log: 'signals', added: added, replaced: replaced, skipped: skipped };
+}
+
+// ---------- spend ----------
+
+// body.rows: spend rows as objects keyed by the `spend` tab's column names.
+const SPEND_SOURCES = new Set(['ctbc_stmt']);
+
+function logSpend_(body) {
+  const list = Array.isArray(body.rows) ? body.rows : [];
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('spend');
+  if (!sh) return { ok: false, error: 'no spend tab' };
+  const header = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const idCol = header.indexOf('id');
+  const srcCol = header.indexOf('source');
+  if (idCol < 0 || srcCol < 0) return { ok: false, error: 'spend tab has no id/source column' };
+  const last = sh.getLastRow();
+  const at = new Map();
+  if (last > 1) {
+    sh.getRange(2, 1, last - 1, header.length).getValues().forEach((v, i) =>
+      at.set(String(v[idCol]), { row: i + 2, source: String(v[srcCol]) }));
+  }
+  const matched = matchSpend_(sh, header, list);
+  let added = 0, replaced = 0, skipped = 0;
+  const append = [];
+  list.forEach(r => {
+    r = r || {};
+    const id = String(r.id || '');
+    if (!id || !SPEND_SOURCES.has(String(r.source || ''))) { skipped += 1; return; }
+    const row = header.map(h => (r[h] === undefined || r[h] === null) ? '' : r[h]);
+    const hit = at.get(id);
+    if (hit) {
+      if (!SPEND_SOURCES.has(hit.source)) { skipped += 1; return; }
+      sh.getRange(hit.row, 1, 1, row.length).setValues([row]);
+      replaced += 1;
+    } else {
+      append.push(row);
+      at.set(id, { row: -1, source: String(r.source) });
+      added += 1;
+    }
+  });
+  if (append.length) sh.getRange(sh.getLastRow() + 1, 1, append.length, header.length).setValues(append);
+  return { ok: true, log: 'spend', added: added, replaced: replaced, skipped: skipped, matched: matched };
+}
+
+// Same rule as money/match_spend.py. Changes the incoming rows in place.
+function matchSpend_(sh, header, list) {
+  const col = n => header.indexOf(n);
+  const last = sh.getLastRow();
+  const data = last > 1 ? sh.getRange(2, 1, last - 1, header.length).getValues() : [];
+  const day = v => (v instanceof Date) ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).slice(0, 10);
+  const cents = v => Math.round(Number(String(v).replace(/,/g, '')) * 100);
+  const used = new Set();
+  const incomingIds = new Set(list.map(r => String((r || {}).id || '')));
+  data.forEach(v => {
+    const m = String(v[col('match_id')] || '');
+    if (m && !incomingIds.has(String(v[col('id')]))) used.add(m);
+  });
+  list.forEach(r => { if (r && r.match_id) used.add(String(r.match_id)); });
+  const byAmount = new Map();
+  data.forEach(v => {
+    if (String(v[col('source')]) !== 'einvoice' || String(v[col('txn_type')]) !== 'purchase') return;
+    const k = cents(v[col('amount')]);
+    if (!byAmount.has(k)) byAmount.set(k, []);
+    byAmount.get(k).push({ id: String(v[col('id')]), date: day(v[col('date')]),
+      merchant: String(v[col('merchant')] || ''), bucket: String(v[col('bucket')] || '') });
+  });
+  const isOut = r => SPEND_SOURCES.has(String(r.source)) && (r.txn_type === 'purchase' ||
+    (r.txn_type === 'review' && /money out/.test(String(r.note || ''))));
+  const toDays = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
+  let n = 0;
+  list.filter(r => r && !r.match_id && isOut(r))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .forEach(r => {
+      let best = null;
+      (byAmount.get(cents(r.amount)) || []).forEach(inv => {
+        if (used.has(inv.id)) return;
+        const gap = Math.abs(toDays(inv.date) - toDays(String(r.date)));
+        if (gap <= 1 && (!best || gap < best.gap)) best = { gap: gap, inv: inv };
+      });
+      if (!best) return;
+      used.add(best.inv.id);
+      r.counted = 'FALSE';
+      r.match_id = best.inv.id;
+      if (!r.merchant) r.merchant = best.inv.merchant;
+      if (!r.bucket) r.bucket = best.inv.bucket;
+      if (r.txn_type === 'review') r.txn_type = 'purchase';
+      n += 1;
+    });
+  return n;
 }
 
 // ---------- sleep ----------

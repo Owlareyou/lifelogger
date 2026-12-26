@@ -18,12 +18,11 @@ Signals into the calendar
 16. (code written and tested, see Blocked) Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
 
 Money phase (after phase one): monthly CTBC bank statement, automated
-17. Find the monthly CTBC e-statement mail in Gmail and confirm it opens with no password (Jing turned the password off) | files: none (record the mail's sender, subject and attachment type in Decisions, never its contents) | done when: the latest statement is found and readable
-18. Statement reader: turn one statement into `spend` rows (salary in, ATM cash out, transfers, card and debit purchases), ids `ctbc_stmt:<line hash>` | files: money/ (extend `Code.gs`, next to the CTBC top-up importer) | done when: one month's rows add up to the statement's own totals
 19. Matching pass: bank rows against e-invoices (same day +-1, same amount) and wallet top-ups as transfers, per `money/README.md` | files: money/Code.gs | done when: a month has no purchase counted twice
 20. Run it monthly by itself when the statement mail arrives | files: money/Code.gs (trigger) | done when: the next statement lands in `spend` with no manual step
 Notes: LINE Pay purchases show on the statement only as top-ups, so item detail still comes from the e-invoice (發票存摺) export. Statement contents, account numbers and amounts never go in this repo.
 ## Done
+- 2026-12-26 item 17: latest CTBC e-statement found in Gmail (Dec 2026, period Nov 13 - Dec 12); the PDF is not encrypted and opens with no password
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)
 - 2026-12-26 item 9: Garmin login: garminconnect 0.3.23 on Python 3.12 (uv, `.venv`, `sleep/requirements.txt`)
@@ -51,7 +50,12 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26: Bucket calendars, found via the Google Calendar connector (all Asia/Taipei): Work, Learning, Fun, Social, Self care, Appointment. Their calendar IDs are personal and stay out of this repo; the dashboard looks them up by name at run time, or uses a placeholder like the Sheet ID does. Not buckets: Holidays in Taiwan, the family calendar, the primary calendar.
 - 2026-12-26: Phase one is time (weekly dashboard, evening logger, Garmin puller, in that order); money after.
 - 2026-12-26: Use the long-builds method: one PROGRESS.md item per session, commit per item, no pushing without asking.
+- 2026-12-26: CTBC e-statement mail: sender ebill@estats.ctbcbank.com, subject "中國信託銀行電子對帳單 <ROC yyymm>" (e.g. 11512), one PDF attachment CTBC_Bank_Estatement_<yyymm>.pdf, arrives around the 17th-18th. The mail body still mentions the default password; the PDF itself has none.
+- 2026-12-26: The statement is read with `pdftotext` (poppler, already on the Mac) from Python, standard library otherwise.
 ## Gotchas
+- The CTBC statement draws all Chinese with bitmap fonts: the text layer has dates, amounts, country codes and Latin names only. Card merchant names and banking memos need OCR or e-invoice matching.
+- The statement has two transaction sections: Visa debit card purchases (交易日, 入帳日, 摘要, 支出, 存入 = refund, 消費地, 消費地金額) and online/mobile banking transfers (支出, 存入, balance, memo). It prints no card total and no full account ledger, and this month shows no salary or ATM lines; the banking balance is the balance at that moment, with card spending in between, so balances don't chain.
+- Many online transfers are really purchases or bills (the memo says so), and one was a stock buy; they stay `review` until the memo is readable.
 - The first scheduled Garmin run may show a Keychain "allow" prompt again (launchd is a new caller); choose Always Allow.
 - Garmin has no sleep record for many nights (3 of the last 8); the puller skips those, it never fills them in.
 - The live dashboard only checks its own drawing while it is open in a browser, so a change can't be fully checked until Jing opens it.

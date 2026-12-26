@@ -7,8 +7,6 @@ Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self c
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
 
 Two-tap evening logger (tag untracked evening time)
-6. Logger page: tap the evening block, then tap a bucket | files: new logger page | done when: page works in a phone-size browser, no console errors
-7. Send taps to the web app (URL stays out of the repo) | files: logger page, apps-script/Code.gs if needed | done when: a test tap appears as one row in the Sheet
 8. Phone test | files: none | done when: a real evening tagged from the phone shows in the Sheet
 
 Garmin sleep puller (Python), into the shared `signals` tab
@@ -32,6 +30,8 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 ## Done
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)
+- 2026-12-26 item 6: Logger: "Log Evening" Shortcut steps written in shortcuts/README.md (block menu, bucket list, POST to `signals`)
+- 2026-12-26 item 7: `signals` log type in apps-script/Code.gs, upserted by id; checked against a fake Sheet (add, replace, skip, bad token, time log unchanged). Live once Jing redeploys.
 - 2026-12-26 item 5: Decide where taps land (Shortcut -> web app -> `signals`, see Decisions)
 - 2026-12-26 item 3: Weekly page: hours per bucket, this week vs last (commit: see `git log --grep "item 3:"`). Live dashboard updated: Week tab under Time, six calendar sources, params cal_from/cal_to.
 - 2026-12-26 setup: cloned Owlareyou/lifelogger at f66a5a9; added CLAUDE.md and PROGRESS.md (not committed yet)
@@ -56,4 +56,5 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
+- Item 8 (phone test): Jing pastes the new apps-script/Code.gs into the Sheet's Apps Script, runs testSignals once, redeploys (Manage deployments > edit > New version), then builds Log Evening from shortcuts/README.md and tags one evening.
 - Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.

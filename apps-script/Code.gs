@@ -6,7 +6,10 @@
  * Dec 14 2026: adds log "sleep". The Log Sleep Shortcut sends the last few days
  * of Apple Health sleep samples (written there by Garmin Connect). Samples are
  * kept in `sleep_samples` (deduplicated), and one summary row per night is kept
- * in `sleep` (upserted by night), so running the Shortcut twice never doubles.
+ * in `sleep` (upserted by night), so running the Shortcut twice never doubles. *
+ * Dec 26 2026: adds log "signals": one tab for raw time signals (Garmin sleep,
+ * geofence pings, evening tags), start | end | type | value | source. Rows are
+ * upserted by id, so re-sending or re-tagging replaces instead of doubling.
  */
 
 const TZ = 'Asia/Taipei';
@@ -32,6 +35,16 @@ function doPost(e) {
   const token = PropertiesService.getScriptProperties().getProperty('LOG_TOKEN');
   if (!token || body.token !== token) {
     return reply_({ ok: false, error: 'bad token' });
+  }
+
+  if (body.log === 'signals') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      return reply_(logSignals_(body));
+    } finally {
+      lock.releaseLock();
+    }
   }
 
   if (body.log === 'sleep') {
@@ -67,6 +80,47 @@ function doPost(e) {
     lock.releaseLock();
   }
   return reply_({ ok: true, log: body.log });
+}
+
+// ---------- signals ----------
+
+// One row per signal. A span (sleep, an evening block) has start and end; a moment
+// (a geofence ping) has start only. id defaults to source:type:start, and an
+// evening tag's id is evening:<start> so tapping a block again replaces the bucket.
+const SIGNAL_COLS = ['id', 'start', 'end', 'type', 'value', 'source', 'received_at', 'extra'];
+const SIGNAL_KNOWN = new Set(SIGNAL_COLS.concat(['token', 'log', 'rows']));
+
+function signalRow_(r, now) {
+  const start = String(r.start || '').trim();
+  const type = String(r.type || '').trim();
+  if (!start || !type) return null;
+  const source = String(r.source || '').trim();
+  const id = String(r.id || (type === 'evening_tag' ? 'evening:' + start : source + ':' + type + ':' + start));
+  const extra = {};
+  Object.keys(r).forEach(k => { if (!SIGNAL_KNOWN.has(k)) extra[k] = r[k]; });
+  return [id, start, String(r.end || '').trim(), type, r.value === undefined ? '' : String(r.value), source, now,
+    Object.keys(extra).length ? JSON.stringify(extra) : ''];
+}
+
+// body.rows: a list of signals (the Garmin puller sends a batch), or the signal's
+// fields on the body itself (a Shortcut sends one).
+function logSignals_(body) {
+  const list = Array.isArray(body.rows) ? body.rows : [body];
+  const now = new Date();
+  const rows = [];
+  let skipped = 0;
+  list.forEach(r => { const row = signalRow_(r || {}, now); if (row) rows.push(row); else skipped += 1; });
+  const sh = sheet_('signals', SIGNAL_COLS);
+  const last = sh.getLastRow();
+  const at = new Map();
+  if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach((v, i) => at.set(String(v[0]), i + 2));
+  let added = 0, replaced = 0;
+  rows.forEach(row => {
+    const r = at.get(row[0]);
+    if (r) { sh.getRange(r, 1, 1, row.length).setValues([row]); replaced += 1; }
+    else { sh.appendRow(row); at.set(row[0], sh.getLastRow()); added += 1; }
+  });
+  return { ok: true, log: 'signals', added: added, replaced: replaced, skipped: skipped };
 }
 
 // ---------- sleep ----------
@@ -238,6 +292,17 @@ function testPost() {
     token: token, log: 'time', logged_at: new Date().toISOString(),
     event: 'test', note: 'from editor', source: 'manual',
   }) } };
+  Logger.log(doPost(fake).getContent());
+}
+
+// Run from the editor to see what a signals post does. It writes two rows with
+// source "editor test"; run it twice and the second run replaces them. Delete them after.
+function testSignals() {
+  const token = PropertiesService.getScriptProperties().getProperty('LOG_TOKEN');
+  const fake = { postData: { contents: JSON.stringify({ token: token, log: 'signals', rows: [
+    { start: '2026-01-01T20:00:00+08:00', end: '2026-01-01T22:00:00+08:00', type: 'evening_tag', value: 'Learning', source: 'editor test' },
+    { start: '2026-01-01T08:10:00+08:00', type: 'leave_home', source: 'editor test' },
+  ] }) } };
   Logger.log(doPost(fake).getContent());
 }
 

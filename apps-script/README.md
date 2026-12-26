@@ -12,6 +12,11 @@ iPhone Shortcuts POST one JSON entry; it checks a token and appends one row.
   light_h | rem_h | awake_h | score | source | updated_at (one row per night,
   upserted, so re-sending the same days never doubles)
 
+- `signals`: id | start | end | type | value | source | received_at | extra
+  (raw time signals: Garmin sleep, geofence pings, evening tags; one row per id,
+  so re-sending replaces. A ping has no end. `testSignals` in the editor shows
+  a post; a batch sends `"rows": [...]`.)
+
 `logged_at` is the phone's time (ISO 8601, +08:00). `received_at` is when the
 Sheet got it. Unknown fields go into `extra` as JSON, so a Shortcut change
 never breaks the script. A new log type (`meal`, `plan`) is one new line in

@@ -6,6 +6,7 @@
 | Home / office arrive & leave | `time` | `logged_at`, `event`, `source: automation` |
 | Log App | `app` | `logged_at`, `app`, `action`, `source` |
 | Log Sleep | `sleep` | `samples` (Apple Health sleep lines), `source: shortcut` |
+| Log Evening | `signals` | `start`, `end`, `type: evening_tag`, `value` (bucket), `source: shortcut` |
 
 Garmin sleep reaches Apple Health through Garmin Connect; **Log Sleep** sends
 the last 3 days of Health sleep samples once a day (see
@@ -31,6 +32,30 @@ both, so this is a later cleanup, not a blocker.
 
 The CSV step comes first so that if the network call fails, the entry is
 already saved.
+
+## Log Evening (two taps: block, then bucket)
+Tags an evening block with one of the six bucket calendars. Each tap lands as one
+row in the `signals` tab; tagging the same block again replaces the bucket.
+
+1. **Choose from Menu**, prompt "Which block?", items `18-20`, `20-22`, `22-24`.
+   In each branch add **Text** with the start and end hours: `18:00:00` / `20:00:00`,
+   `20:00:00` / `22:00:00`, `22:00:00` / `24` (the last is handled in step 4).
+   Set variables `StartTime` and `EndTime`.
+2. **Choose from List** with the list `Work`, `Learning`, `Fun`, `Social`,
+   `Self care`, `Appointment`, prompt "Bucket?". Set variable `Bucket`.
+3. **Date**: Current Date. **If** the hour (Format Date, custom `H`) is less than 6,
+   **Adjust Date** subtract 1 day, so tagging last night after midnight still lands
+   on the right evening. **Format Date** custom `yyyy-MM-dd`, variable `Day`.
+4. Start text: `Day`T`StartTime`+08:00. End text: `Day`T`EndTime`+08:00, except
+   for `22-24`: Adjust `Day` add 1 day, format `yyyy-MM-dd`, then `<that>T00:00:00+08:00`.
+5. **Get Contents of URL**: URL `<WEB_APP_URL>`, Method POST, Request Body JSON:
+   `token` = `<LOG_TOKEN>`, `log` = `signals`, `start`, `end`, `type` = `evening_tag`,
+   `value` = `Bucket`, `source` = `shortcut`.
+6. **Get Dictionary Value** `ok`. **If** true, **Show Notification** "Saved:
+   [block] [Bucket]", otherwise "Didn't save".
+7. Add it to the Home Screen. The two taps are the menu and the list.
+
+Needs the web app redeployed with the `signals` log first (apps-script/README.md).
 
 ## Don't
 - Share these Shortcuts as iCloud links: the token is inside them.

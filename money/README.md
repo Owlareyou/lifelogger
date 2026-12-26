@@ -53,6 +53,12 @@ debit card lines as `purchase` / `refund` (counted, `pay_method` card) and
 online banking lines as `review` (not counted) until their memo can be read.
 `--check` prints pass/fail only. Keep the PDF and the CSV outside the repo.
 
+`python3 -I money/match_spend.py <spend.csv> <statement_rows.csv> -o <out.csv>`
+applies rule 2 below: a bank debit with an e-invoice of the same amount (same
+day, else +-1 day; each invoice used once) gets `counted = FALSE` and
+`match_id`. Re-running changes nothing. `--test` runs its own check. In
+practice the card's 交易日 is the invoice day.
+
 ## `spend` tab
 
 `id | date | time | amount | txn_type | bucket | merchant | source | account | counted | match_id | note | imported_at | time_of_day | day_type | cal_block | pay_method | meal`

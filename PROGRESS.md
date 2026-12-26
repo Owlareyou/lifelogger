@@ -1,7 +1,7 @@
 # Progress: LifeLog
 Last updated: 2026-12-26
 ## Next up (top item = next session)
-Phase one: time. Money comes after phase one.
+Phase one: time. Money phase after it (items 15-18).
 
 Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self care, Appointment)
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
@@ -19,6 +19,13 @@ Garmin sleep puller (Python)
 12. Dry-run mode: show rows, send nothing | files: sleep/ puller script | done when: dry run prints the last few nights
 13. Send rows to the Sheet | files: sleep/ puller script | done when: rows land in `sleep`, re-running doesn't double them
 14. Run it daily | files: sleep/ puller script and a schedule | done when: a new night appears without a manual run
+
+Money phase (after phase one): monthly CTBC bank statement, automated
+15. Find the monthly CTBC e-statement mail in Gmail and confirm it opens with no password (Jing turned the password off) | files: none (record the mail's sender, subject and attachment type in Decisions, never its contents) | done when: the latest statement is found and readable
+16. Statement reader: turn one statement into `spend` rows (salary in, ATM cash out, transfers, card and debit purchases), ids `ctbc_stmt:<line hash>` | files: money/ (extend `Code.gs`, next to the CTBC top-up importer) | done when: one month's rows add up to the statement's own totals
+17. Matching pass: bank rows against e-invoices (same day +-1, same amount) and wallet top-ups as transfers, per `money/README.md` | files: money/Code.gs | done when: a month has no purchase counted twice
+18. Run it monthly by itself when the statement mail arrives | files: money/Code.gs (trigger) | done when: the next statement lands in `spend` with no manual step
+Notes: LINE Pay purchases show on the statement only as top-ups, so item detail still comes from the e-invoice (發票存摺) export. Statement contents, account numbers and amounts never go in this repo.
 ## Done
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)

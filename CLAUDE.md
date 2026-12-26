@@ -19,6 +19,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - `sleep/`: Garmin export converter (`garmin_export_to_rows.py`), daily Garmin puller (`garmin_pull.py`, Python 3.12 in `.venv`, secrets from Keychain), and the sleep plan.
 - `money/`: money Apps Script importer (`Code.gs`), `clean_einvoice.py`, `category_rules.csv` (seed rules), `build/build_spend.py`; README has the `spend` tab schema and double-count rules.
 - `dashboard/`: dashboard source: `index.html`, `styles.css`, `core.js` (shared helpers), one file per page (`time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`), `calendar.js` (bucket calendars, test: `node dashboard/calendar.test.js`), `week.js` (Week page), `nav.js`, `loader.js`, `datasets.example.json` (placeholder data sources).
+- `calendar-sync/`: standalone Apps Script (hourly) that turns `signals` and arrive/leave entries into Sleep, Commute and evening-tag calendar blocks; only touches events tagged `lifelog_id`.
 - `flow/index.html`: one-page data-flow map, doubles as the roadmap.
 - `docs/`: `status.md` (where things stand), `config.md` (where secrets live), `plan-2026-07.md` (original plan).
 ## Rules

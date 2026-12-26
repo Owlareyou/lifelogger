@@ -15,7 +15,7 @@ Garmin sleep puller (Python), into the shared `signals` tab
 
 Signals into the calendar
 15. Geofence pings into `signals` (steps written in shortcuts/README.md; the web app already accepts them once redeployed): the arrive/leave automations send source = geofence, type = arrive_home / leave_home / arrive_work / leave_work, start = the moment, end blank | files: shortcuts/README.md, apps-script/Code.gs | done when: a test ping lands in `signals` (Jing changes the automations on the phone)
-16. Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
+16. (code written and tested, see Blocked) Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
 
 Money phase (after phase one): monthly CTBC bank statement, automated
 17. Find the monthly CTBC e-statement mail in Gmail and confirm it opens with no password (Jing turned the password off) | files: none (record the mail's sender, subject and attachment type in Decisions, never its contents) | done when: the latest statement is found and readable
@@ -58,6 +58,7 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
+- Item 16 (calendar blocks): converter written and tested (calendar-sync/). Needs Jing to turn on the Apps Script API (https://script.google.com/home/usersettings); then `clasp create` + `clasp push` from calendar-sync/, Jing sets SHEET_ID and runs setup() once (creates the Sleep and Commute calendars). After that: add the Sleep and Commute calendars to the Week page.
 - Item 13 (send sleep rows): needs the web app redeployed with `signals` (item 8 step) and two Keychain items Jing adds on the Mac: `security add-generic-password -s lifelog-web-app-url -a lifelog -w` (paste the /exec URL) and `security add-generic-password -s lifelog-log-token -a lifelog -w` (paste LOG_TOKEN). Then: `.venv/bin/python sleep/garmin_pull.py --days 8 --send`.
 - Item 8 (phone test): Jing pastes the new apps-script/Code.gs into the Sheet's Apps Script, runs testSignals once, redeploys (Manage deployments > edit > New version), then builds Log Evening from shortcuts/README.md and tags one evening.
 - Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.

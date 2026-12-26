@@ -222,7 +222,7 @@ function matchSpend_(sh, header, list) {
       used.add(best.inv.id);
       r.counted = 'FALSE';
       r.match_id = best.inv.id;
-      if (!r.merchant) r.merchant = best.inv.merchant;
+      if (!r.merchant || /name from OCR/.test(String(r.note || ''))) r.merchant = best.inv.merchant;
       if (!r.bucket) r.bucket = best.inv.bucket;
       if (r.txn_type === 'review') r.txn_type = 'purchase';
       n += 1;

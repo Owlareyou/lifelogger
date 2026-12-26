@@ -48,9 +48,14 @@ load these, keyed by invoice number so re-runs are safe.
 
 ## Bank e-statement reader
 `python3 -I money/ctbc_statement.py <statement.pdf> <out.csv>` (needs `pdftotext`
-from poppler) writes `spend` rows with ids `ctbc_stmt:<yyymm>:<line hash>`:
-debit card lines as `purchase` / `refund` (counted, `pay_method` card) and
-online banking lines as `review` (not counted) until their memo can be read.
+from poppler, and `tesseract` with chi_tra for names and memos) writes `spend`
+rows with ids `ctbc_stmt:<yyymm>:<line hash>`: debit card lines as `purchase` /
+`refund` (counted, `pay_method` card, store name read by OCR until matching
+gives the e-invoice's name) and online banking lines typed from their OCR'd
+memo: stock words -> `investment`; 沖正 -> `refund`; 薪 in -> `income`; ATM /
+top-up -> `transfer`; any other memo on money out -> `purchase`; no memo ->
+`review`. Older statements are password-protected: the password comes from the
+Keychain item `ctbc-statement` (account `statement`) at run time.
 `--check` prints pass/fail only. Keep the PDF and the CSV outside the repo.
 
 `python3 -I money/match_spend.py <spend.csv> <statement_rows.csv> -o <out.csv>`

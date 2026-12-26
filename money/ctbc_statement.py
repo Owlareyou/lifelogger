@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """CTBC bank e-statement PDF -> `spend` rows (CSV), standard library only.
 
-    python3 -I money/ctbc_statement.py <statement.pdf> <out.csv> [--period 11512]
-    python3 -I money/ctbc_statement.py <statement.pdf> --check
+    python3 -I money/ctbc_statement.py <statement.pdf> <out.csv> [--period 11512] [--no-ocr]
+    python3 -I money/ctbc_statement.py <statement.pdf> --check [--ocr]
 
 Needs `pdftotext` (poppler, `brew install poppler`) on PATH. Older statements are
 password-protected: the password is read at run time from the macOS Keychain item
@@ -15,7 +15,10 @@ The statement mail comes from ebill@estats.ctbcbank.com, subject
 
 What the PDF's text layer gives: CTBC draws Chinese with bitmap (Type 3) fonts that
 carry no text, so only dates, amounts, country codes and Latin merchant names come
-out. Merchant names come later from matching against e-invoices (item 19).
+out. When `tesseract` (with chi_tra) is installed, each line's 摘要 cell is cut out
+of a 300 dpi render (positions from `pdftotext -bbox-layout`) and read by OCR:
+card lines get a merchant name, banking lines a memo and a txn_type. Renders go to
+a temporary folder that is deleted afterwards.
 
 Sections read:
 - Visa debit card lines: transaction date, posting date, amount, country, TWD
@@ -24,9 +27,12 @@ Sections read:
   foreign transaction fee.
 - Online / mobile banking lines (網路/電話/行動銀行金融卡消費扣款明細): date,
   支出 (out) or 存入 (in), account balance after it. Out or in is read from the
-  column. Their meaning is in the memo (bill, purchase, transfer, stock buy),
-  which is bitmap text, so they are txn_type `review`, counted FALSE, until the
-  memo can be read.
+  column. Their meaning is in the memo (bill, purchase, transfer, stock buy):
+  stock / fund words -> investment (not counted); money in with 薪 -> income;
+  money in with 沖正 (reversal) / 退款 -> refund (counted, cancels the purchase);
+  ATM / top-up / own-account words -> transfer; any other memo on money out ->
+  purchase (counted; matching may still pair it with an e-invoice); no memo ->
+  review (not counted).
 
 The statement prints no card total and no full account ledger (the balance
 column is the balance at that moment, with card spending in between), so
@@ -41,10 +47,13 @@ Never commit a statement, its text, or the CSV this writes.
 import csv
 import datetime as dt
 import hashlib
+import html
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 SPEND_HEADER = ["id", "date", "time", "amount", "txn_type", "bucket", "merchant", "source", "account",
                 "counted", "match_id", "note", "imported_at", "time_of_day", "day_type", "cal_block",
@@ -60,7 +69,7 @@ COUNTRY = re.compile(r"\s([A-Z]{2})\s")
 # line: (end of last number - end of first number) / end of last number.
 # Card lines: 支出 0.28-0.41, 存入 (refund) 0.15-0.17. Banking lines: 支出 ~0.34.
 CREDIT_SHARE = 0.22
-IN_SHARE = 0.25
+IN_GAP_SHARE = 0.03  # banking: 存入 sits ~0.05 of the line closer to the balance than 支出
 
 
 def money(s):
@@ -84,16 +93,178 @@ def keychain_password():
     return out.stdout.decode().rstrip("\n")
 
 
-def pdf_text(path):
-    """Text of the PDF; older statements are encrypted, so retry with the Keychain password."""
-    out = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True)
-    if out.returncode != 0:
-        pw = keychain_password()
-        out = subprocess.run(["pdftotext", "-layout", "-upw", pw, path, "-"], capture_output=True)
-        del pw
-        if out.returncode != 0:
-            sys.exit("pdftotext could not open the statement (wrong password or not a PDF)")
+def pdf_password(path):
+    """None if the PDF opens as is, else the Keychain password (older statements)."""
+    if subprocess.run(["pdfinfo", path], capture_output=True).returncode == 0:
+        return None
+    pw = keychain_password()
+    if subprocess.run(["pdfinfo", "-upw", pw, path], capture_output=True).returncode != 0:
+        sys.exit("could not open the statement (wrong password or not a PDF)")
+    return pw
+
+
+def _pw_args(pw):
+    return ["-upw", pw] if pw else []
+
+
+def pdf_text(path, pw=None):
+    """Text layer of the PDF (dates, amounts, Latin text)."""
+    if pw is None:
+        pw = pdf_password(path)
+    out = subprocess.run(["pdftotext", "-layout"] + _pw_args(pw) + [path, "-"], capture_output=True, check=True)
     return out.stdout.decode("utf-8", "replace")
+
+
+# ---------- OCR of the bitmap Chinese (merchant names, banking memos) ----------
+
+WORD = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>')
+OCR_DPI = 300
+OCR_PAD = 5
+OCR_PAD_TIGHT = 3
+CJK = re.compile(r"[\u4e00-\u9fff]")
+CHANNEL_WORDS = re.compile(r"跨行轉|轉帳提|轉帳|行動網|行動銀行|網路銀行|網銀|網路|個人網")
+# Card 摘要 starts with a channel code like 連支＊ / 連加＊; OCR reads ＊ as # 六 冰 or drops it
+CARD_PREFIX = re.compile(r"^(?:\S?[支加])?[＊*#六冰]\s*|^\S?[支加](?=\S{2})")
+JUNK_EDGES = re.compile(r"^[\W_]+|[\W_]+$")
+
+
+def have_tesseract():
+    return shutil.which("tesseract") is not None
+
+
+def ocr_lines(path, pw=None):
+    """For each transaction row, in page order: kind (card / bank), date, amount and the
+    OCR'd text of the cell between the last date and the first amount (摘要)."""
+    if pw is None:
+        pw = pdf_password(path)
+    bbox = subprocess.run(["pdftotext", "-bbox-layout"] + _pw_args(pw) + [path, "-"],
+                          capture_output=True, check=True).stdout.decode("utf-8", "replace")
+    out, k = [], OCR_DPI / 72
+    with tempfile.TemporaryDirectory() as tmp:
+        for pageno, page in enumerate(bbox.split("<page ")[1:], start=1):
+            words = sorted(((float(a), float(b), float(c), float(d), html.unescape(t))
+                            for a, b, c, d, t in WORD.findall(page)), key=lambda w: (w[1] + w[3]) / 2)
+            rows, cur, last_y = [], [], None
+            for w in words:
+                y = (w[1] + w[3]) / 2
+                if last_y is not None and y - last_y > 3:
+                    rows.append(cur)
+                    cur = []
+                cur.append(w)
+                last_y = y
+            if cur:
+                rows.append(cur)
+            for ws in rows:
+                ws.sort()
+                dates = [w for w in ws if DATE.fullmatch(w[4])]
+                nums = [w for w in ws if NUM.fullmatch(w[4])]
+                if not dates or len(nums) != 2:
+                    continue
+                kind = "card" if len(dates) >= 2 else "bank"
+                left = [w for w in dates if w[2] < nums[0][0]]
+                if not left:
+                    continue
+                x0, x1 = left[-1][2] + 1, nums[0][0] - 1
+                # 5 pt of margin above and below: tighter crops read much worse
+                y0, y1 = min(w[1] for w in ws) - OCR_PAD, max(w[3] for w in ws) + OCR_PAD
+                img = os.path.join(tmp, "cell")
+                subprocess.run(["pdftoppm", "-f", str(pageno), "-l", str(pageno), "-r", str(OCR_DPI),
+                                "-x", str(int(x0 * k)), "-y", str(int(y0 * k)),
+                                "-W", str(max(1, int((x1 - x0) * k))), "-H", str(int((y1 - y0) * k)),
+                                "-png", "-gray", "-singlefile"] + _pw_args(pw) + [path, img], check=True, capture_output=True)
+                # three reads of the cell, keep the one with the most Chinese characters:
+                # block mode keeping the middle line, single-line mode on the same crop,
+                # single-line mode on a tighter crop
+                reads = [middle_line(img + ".png", (y1 - y0) * k / 2), single_line(img + ".png")]
+                ty0, ty1 = min(w[1] for w in ws) - OCR_PAD_TIGHT, max(w[3] for w in ws) + OCR_PAD_TIGHT
+                subprocess.run(["pdftoppm", "-f", str(pageno), "-l", str(pageno), "-r", str(OCR_DPI),
+                                "-x", str(int(x0 * k)), "-y", str(int(ty0 * k)),
+                                "-W", str(max(1, int((x1 - x0) * k))), "-H", str(int((ty1 - ty0) * k)),
+                                "-png", "-gray", "-singlefile"] + _pw_args(pw) + [path, img], check=True, capture_output=True)
+                reads.append(single_line(img + ".png"))
+                text = max(reads, key=lambda t: len(CJK.findall(t)))
+                out.append({"kind": kind, "date": iso(dates[0][4]), "amount": money(nums[0][4]), "text": text})
+    return out
+
+
+def single_line(png):
+    out = subprocess.run(["tesseract", png, "stdout", "-l", "chi_tra+eng", "--psm", "7"], capture_output=True)
+    return re.sub(r"\s+", " ", out.stdout.decode("utf-8", "replace")).strip()
+
+
+def middle_line(png, center_y):
+    """OCR a crop that may hold parts of the rows above and below; keep the text line
+    whose vertical centre is nearest the crop's centre (the row asked for)."""
+    tsv = subprocess.run(["tesseract", png, "stdout", "-l", "chi_tra+eng", "--psm", "6", "tsv"],
+                         capture_output=True).stdout.decode("utf-8", "replace")
+    lines = {}
+    for rec in tsv.split("\n")[1:]:
+        f = rec.split("\t")
+        if len(f) < 12 or f[0] != "5" or not f[11].strip():
+            continue
+        key = (f[2], f[3], f[4])
+        left, top, width, height = (int(v) for v in f[6:10])
+        lines.setdefault(key, []).append((left, top, width, height, f[11].strip()))
+    if not lines:
+        return ""
+
+    def centre(words):
+        return sum(t + h / 2 for _, t, _, h, _ in words) / len(words)
+
+    words = sorted(min(lines.values(), key=lambda w: abs(centre(w) - center_y)))
+    text, prev_right, char_h = "", None, max(h for *_, h, _ in words)
+    for left, _, width, _, word in words:
+        if prev_right is not None and left - prev_right > char_h * 0.4:
+            text += " "
+        text += word
+        prev_right = left + width
+    return text
+
+
+def attach_ocr(card, deposit, lines):
+    """Give each card / banking line its OCR text, pairing them in order; returns mismatches."""
+    bad = 0
+    for kind, items in (("card", card), ("bank", deposit)):
+        found = [x for x in lines if x["kind"] == kind]
+        if len(found) != len(items):
+            bad += abs(len(found) - len(items))
+        for item, o in zip(items, found):
+            if item["date"] == o["date"] and item["amount"] == o["amount"]:
+                item["memo"] = o["text"]
+            else:
+                bad += 1
+    return bad
+
+
+def classify_memo(memo, into):
+    """Banking line memo -> (txn_type, counted, merchant). Plain keyword rules."""
+    rest = CHANNEL_WORDS.sub(" ", memo or "")
+    rest = re.sub(r"[\[\]|“”\"'‘’_]", " ", rest)
+    rest = JUNK_EDGES.sub("", re.sub(r"\s+", " ", rest).strip())
+    if not re.search(r"[\u4e00-\u9fffA-Za-z0-9]", rest):
+        rest = ""
+    if re.search(r"股票|買股|證券|交割|ETF|基金|定期定額", rest, re.I):
+        return "investment", "FALSE", rest
+    if into:
+        if re.search(r"沖正|退款|退貨", rest):
+            return "refund", "TRUE", re.sub(r"沖正\s*", "", rest)
+        return ("income", "TRUE", rest) if re.search(r"薪", rest) else ("review", "FALSE", rest)
+    if re.search(r"提款|ATM|儲值|轉存|還款|自己", rest, re.I) or not rest:
+        return ("transfer" if rest else "review"), "FALSE", rest
+    return "purchase", "TRUE", rest
+
+
+def read_statement(path, ocr=None):
+    """(card, banking, figures, unread, ocr_mismatches); OCR runs when tesseract is installed."""
+    pw = pdf_password(path)
+    card, deposit, figures, unread = parse(pdf_text(path, pw))
+    bad = None
+    if ocr is None:
+        ocr = have_tesseract()
+    if ocr and (card or deposit):
+        bad = attach_ocr(card, deposit, ocr_lines(path, pw))
+    del pw
+    return card, deposit, figures, unread, bad
 
 
 def parse(text):
@@ -120,9 +291,15 @@ def parse(text):
         elif len(dates) == 1 and len(nums) == 2:
             amt, bal = nums
             deposit.append({"date": iso(dates[0]), "amount": money(amt.group()), "balance": money(bal.group()),
-                            "into": (bal.end() - amt.end()) / bal.end() < IN_SHARE})
+                            "_share": (bal.end() - amt.end()) / bal.end()})
         else:
             unread.append(line)
+    # 支出 is the banking amount column nearest the left; a 存入 amount sits clearly
+    # to its right (closer to the balance). Compared within one statement.
+    if deposit:
+        out_share = max(d["_share"] for d in deposit)
+        for d in deposit:
+            d["into"] = out_share - d.pop("_share") > IN_GAP_SHARE
     return card, deposit, figures, unread
 
 
@@ -156,18 +333,30 @@ def to_rows(card, deposit, period, now=None):
         if c["foreign"]:
             note.append("foreign" + (f" {c['country']}" if c["country"] else " fee"))
         note.append(f"posted {c['posted']}")
+        merchant = c["merchant"]
+        if not merchant and c.get("memo"):
+            squeezed = re.sub(r"(?<=[\u4e00-\u9fff＊*#])\s+|\s+(?=[\u4e00-\u9fff＊*#])", "", c["memo"])
+            merchant = JUNK_EDGES.sub("", CARD_PREFIX.sub("", squeezed))
+            if merchant:
+                note.append("name from OCR")
         row(id=line_id(period, "card", [c["date"], c["posted"], c["amount"], c["credit"], c["foreign"]], seen),
             date=c["date"], amount=f"{c['amount']:.2f}",
             txn_type="refund" if c["credit"] else "purchase",
-            merchant=c["merchant"], account=CARD_ACCOUNT, counted="TRUE",
+            merchant=merchant, account=CARD_ACCOUNT, counted="TRUE",
             pay_method="card", note="; ".join(note))
 
     for d in deposit:
         way = "in" if d["into"] else "out"
+        if "memo" in d:
+            txn, counted, merchant = classify_memo(d["memo"], d["into"])
+            note = f"online banking, money {way}; memo (OCR): {d['memo']}"
+        else:
+            txn, counted, merchant = "review", "FALSE", ""
+            note = f"online banking, money {way}; memo not read"
         row(id=line_id(period, "deposit", [d["date"], d["amount"], d["balance"]], seen),
-            date=d["date"], amount=f"{d['amount']:.2f}", txn_type="review",
-            account=BANK_ACCOUNT, counted="FALSE",
-            note=f"online banking, money {way}; memo not in PDF text")
+            date=d["date"], amount=f"{d['amount']:.2f}", txn_type=txn,
+            merchant=merchant, account=BANK_ACCOUNT, counted=counted,
+            pay_method="bank transfer", note=note)
     return rows
 
 
@@ -215,9 +404,16 @@ def main(argv):
     if not args:
         sys.exit(__doc__)
     pdf = args[0]
-    card, deposit, figures, unread = parse(pdf_text(pdf))
     if "--check" in argv:
-        sys.exit(0 if check(card, deposit, figures, unread) else 1)
+        card, deposit, figures, unread, bad = read_statement(pdf, ocr="--ocr" in argv)
+        ok = check(card, deposit, figures, unread)
+        if bad is not None:
+            print(("ok:   " if bad == 0 else "FAIL: ") + f"OCR cells paired with every line ({bad} off)")
+            ok = ok and bad == 0
+        sys.exit(0 if ok else 1)
+    card, deposit, figures, unread, bad = read_statement(pdf, ocr=False if "--no-ocr" in argv else None)
+    if bad:
+        print(f"warning: {bad} OCR cells didn't pair with their line; those lines have no memo")
     if len(args) < 2:
         sys.exit("give an output CSV path (outside the repo), or --check")
     out = os.path.abspath(args[1])

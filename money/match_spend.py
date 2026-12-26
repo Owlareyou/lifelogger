@@ -13,7 +13,8 @@ tab exported, `build/spend_rows.csv` (e-invoices) and the output of
    dated the same day, else the day before or after. Same day wins, then the
    nearest time order; each e-invoice pairs once. A paired bank row gets
    counted FALSE and match_id = the e-invoice id; the e-invoice stays counted
-   (it has the store and items). An unpaired card debit stays counted: it is a
+   (it has the store and items); its store name replaces a name read by OCR.
+   An unpaired card debit stays counted: it is a
    purchase with no invoice.
 2. Wallet top-ups (ctbc_topup) and ATM withdrawals are transfers, never counted.
 3. Rows with the same id appear once (the first CSV given wins).
@@ -81,7 +82,7 @@ def match(rows):
         inv = best[1]
         used.add(inv["id"])
         r["counted"], r["match_id"] = "FALSE", inv["id"]
-        if not r["merchant"]:
+        if not r["merchant"] or "name from OCR" in r["note"]:
             r["merchant"] = inv["merchant"]
         if not r["bucket"]:
             r["bucket"] = inv["bucket"]

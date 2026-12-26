@@ -10,14 +10,15 @@ into the Drive folder "LifeLog statements"; Google Drive for desktop syncs it to
 ~/Library/CloudStorage/GoogleDrive-<account>/My Drive/LifeLog statements, which
 is found by itself (or give --dir, or set LIFELOG_STATEMENT_DIR).
 
-Each PDF is read with ctbc_statement.py (password from the Keychain when needed)
+Each PDF is read with ctbc_statement.py (password from the Keychain when needed;
+OCR of names and memos when tesseract is installed)
 and its rows are posted in batches; the web app matches them to e-invoices and
 upserts by id, so sending a statement twice changes nothing. Statements already
 sent are listed in ~/Library/Application Support/LifeLog/statements_sent.txt
 (file names only). Prints names and counts, never amounts.
 
 Keychain items (as for the Garmin puller): lifelog-web-app-url, lifelog-log-token.
-Standard library only, plus `pdftotext`.
+Standard library only, plus `pdftotext` and `tesseract` (with chi_tra).
 """
 import glob
 import json
@@ -77,7 +78,9 @@ def main(argv):
         return
     for pdf in pdfs:
         name = os.path.basename(pdf)
-        card, deposit, figures, unread = stmt.parse(stmt.pdf_text(pdf))
+        card, deposit, figures, unread, ocr_off = stmt.read_statement(pdf)
+        if ocr_off:
+            print(f"{name}: {ocr_off} OCR cells didn't pair with their line; those lines have no memo")
         if unread:
             print(f"{name}: {len(unread)} dated lines not understood; not sent, check the layout")
             continue

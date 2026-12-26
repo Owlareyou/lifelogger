@@ -57,6 +57,16 @@ row in the `signals` tab; tagging the same block again replaces the bucket.
 
 Needs the web app redeployed with the `signals` log first (apps-script/README.md).
 
+## Geofence automations into `signals`
+Each arrive/leave automation (home and office) gets a second **Get Contents of
+URL** after the one it has, so the ping also lands in `signals` while the `time`
+tab keeps working:
+- URL `<WEB_APP_URL>`, Method POST, Request Body JSON: `token` = `<LOG_TOKEN>`,
+  `log` = `signals`, `start` = the same ISO time the automation already formats,
+  `type` = `arrive_home`, `leave_home`, `arrive_work` or `leave_work`,
+  `source` = `geofence`. No `end`: a ping is one moment.
+- Re-sending the same ping replaces its row (id `geofence:<type>:<start>`).
+
 ## Don't
 - Share these Shortcuts as iCloud links: the token is inside them.
 - Paste the URL or token into this repo or an issue.

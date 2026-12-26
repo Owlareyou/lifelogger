@@ -11,10 +11,10 @@ Two-tap evening logger (tag untracked evening time)
 
 Garmin sleep puller (Python), into the shared `signals` tab
 13. Add the `signals` tab to the existing LifeLog Sheet (one new log type in `apps-script/Code.gs` TABS) and send the rows there | files: sleep/ puller script, apps-script/Code.gs | done when: rows land in `signals`, re-running doesn't double them (Jing redeploys the web app)
-14. Run it daily | files: sleep/ puller script and a schedule | done when: a new night appears without a manual run
+14. Run it daily (`sh sleep/install_daily.sh`, a LaunchAgent at 09:20; installer written, install after item 13 works) | files: sleep/install_daily.sh | done when: a new night appears without a manual run
 
 Signals into the calendar
-15. Geofence pings into `signals`: the arrive/leave automations send source = geofence, type = arrive_home / leave_home / arrive_work / leave_work, start = the moment, end blank | files: shortcuts/README.md, apps-script/Code.gs | done when: a test ping lands in `signals` (Jing changes the automations on the phone)
+15. Geofence pings into `signals` (steps written in shortcuts/README.md; the web app already accepts them once redeployed): the arrive/leave automations send source = geofence, type = arrive_home / leave_home / arrive_work / leave_work, start = the moment, end blank | files: shortcuts/README.md, apps-script/Code.gs | done when: a test ping lands in `signals` (Jing changes the automations on the phone)
 16. Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
 
 Money phase (after phase one): monthly CTBC bank statement, automated
@@ -52,6 +52,7 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26: Phase one is time (weekly dashboard, evening logger, Garmin puller, in that order); money after.
 - 2026-12-26: Use the long-builds method: one PROGRESS.md item per session, commit per item, no pushing without asking.
 ## Gotchas
+- The first scheduled Garmin run may show a Keychain "allow" prompt again (launchd is a new caller); choose Always Allow.
 - Garmin has no sleep record for many nights (3 of the last 8); the puller skips those, it never fills them in.
 - The live dashboard only checks its own drawing while it is open in a browser, so a change can't be fully checked until Jing opens it.
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.

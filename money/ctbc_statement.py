@@ -4,7 +4,11 @@
     python3 -I money/ctbc_statement.py <statement.pdf> <out.csv> [--period 11512]
     python3 -I money/ctbc_statement.py <statement.pdf> --check
 
-Needs `pdftotext` (poppler, `brew install poppler`) on PATH.
+Needs `pdftotext` (poppler, `brew install poppler`) on PATH. Older statements are
+password-protected: the password is read at run time from the macOS Keychain item
+service `ctbc-statement`, account `statement` (add it with
+`security add-generic-password -a statement -s ctbc-statement -w`). It is never
+printed, logged or written anywhere; it is passed to pdftotext for that one run.
 
 The statement mail comes from ebill@estats.ctbcbank.com, subject
 "中國信託銀行電子對帳單 <ROC yyymm>", with one PDF (CTBC_Bank_Estatement_<yyymm>.pdf).
@@ -27,9 +31,10 @@ Sections read:
 The statement prints no card total and no full account ledger (the balance
 column is the balance at that moment, with card spending in between), so
 `--check` checks what the statement does carry. It prints only pass/fail and
-counts, never amounts: every domestic card line's amount equals its 消費地金額,
-the last banking line's balance equals the summary's closing balance, and
-every dated line was read.
+counts, never amounts: every domestic card line's amount equals its 消費地金額
+and every dated line was read. When there are banking lines it also compares
+the summary closing balance with the last banking balance less card lines
+posted after it; a mismatch is only a warning (some movements aren't printed).
 
 Never commit a statement, its text, or the CSV this writes.
 """
@@ -51,8 +56,11 @@ BANK_ACCOUNT = "CTBC bank account"
 DATE = re.compile(r"\d{4}/\d\d/\d\d")
 NUM = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})*\.\d\d(?![\d])")
 COUNTRY = re.compile(r"\s([A-Z]{2})\s")
-CREDIT_GAP = 20  # columns from a card line's amount to its 消費地金額: 支出 ~27-31, 存入 ~15
-IN_GAP = 30      # columns from a banking line's amount to its balance: 支出 ~42, 存入 less
+# Page widths differ between statements, so columns are compared as a share of the
+# line: (end of last number - end of first number) / end of last number.
+# Card lines: 支出 0.28-0.41, 存入 (refund) 0.15-0.17. Banking lines: 支出 ~0.34.
+CREDIT_SHARE = 0.22
+IN_SHARE = 0.25
 
 
 def money(s):
@@ -63,8 +71,28 @@ def iso(d):
     return d.replace("/", "-")
 
 
+KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT = "ctbc-statement", "statement"
+
+
+def keychain_password():
+    """The statement PDF password from the macOS Keychain. Never printed, logged or stored."""
+    out = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
+                          "-a", KEYCHAIN_ACCOUNT, "-w"], capture_output=True)
+    if out.returncode != 0:
+        sys.exit(f"statement is password-protected and Keychain item '{KEYCHAIN_SERVICE}' "
+                 f"(account '{KEYCHAIN_ACCOUNT}') was not found")
+    return out.stdout.decode().rstrip("\n")
+
+
 def pdf_text(path):
-    out = subprocess.run(["pdftotext", "-layout", path, "-"], check=True, capture_output=True)
+    """Text of the PDF; older statements are encrypted, so retry with the Keychain password."""
+    out = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True)
+    if out.returncode != 0:
+        pw = keychain_password()
+        out = subprocess.run(["pdftotext", "-layout", "-upw", pw, path, "-"], capture_output=True)
+        del pw
+        if out.returncode != 0:
+            sys.exit("pdftotext could not open the statement (wrong password or not a PDF)")
     return out.stdout.decode("utf-8", "replace")
 
 
@@ -80,11 +108,11 @@ def parse(text):
         country = COUNTRY.findall(line)
         if len(dates) >= 2 and len(nums) == 2:
             first, twd = nums
-            gap = twd.end() - first.end()
+            share = (twd.end() - first.end()) / twd.end()
             card.append({
                 "date": iso(dates[0]), "posted": iso(dates[1]),
                 "amount": money(first.group()), "local": money(twd.group()),
-                "credit": gap <= CREDIT_GAP and bool(country),
+                "credit": share < CREDIT_SHARE and bool(country),
                 "country": country[0] if country else "",
                 "foreign": len(dates) >= 3,
                 "merchant": latin_merchant(line, dates, first.start()),
@@ -92,7 +120,7 @@ def parse(text):
         elif len(dates) == 1 and len(nums) == 2:
             amt, bal = nums
             deposit.append({"date": iso(dates[0]), "amount": money(amt.group()), "balance": money(bal.group()),
-                            "into": bal.end() - amt.end() < IN_GAP})
+                            "into": (bal.end() - amt.end()) / bal.end() < IN_SHARE})
         else:
             unread.append(line)
     return card, deposit, figures, unread
@@ -148,10 +176,19 @@ def check(card, deposit, figures, unread):
     domestic = [c for c in card if not c["foreign"]]
     results = [
         ("every domestic card line: amount = 消費地金額", all(c["amount"] == c["local"] for c in domestic)),
-        ("closing balance in the summary = last banking line's balance",
-         bool(deposit) and figures.count(deposit[-1]["balance"]) >= 3),
         ("every dated line with amounts was read", not unread),
     ]
+    if deposit:
+        last = deposit[-1]
+        later = round(sum(-c["amount"] if c["credit"] else c["amount"]
+                          for c in card if c["posted"] > last["date"]), 2)
+        closing_ok = any(figures.count(round(last["balance"] - x, 2)) >= 2 for x in (0, later))
+        # Not a hard check: the statement leaves out some movements (interest, deposits),
+        # so a mismatch is reported but doesn't fail the run.
+        print(("ok:   " if closing_ok else "warn: ") +
+              "summary closing balance = last banking balance (less card lines posted after it)")
+    else:
+        print("note: no banking lines this month, closing balance not checked")
     print(f"card lines: {len(card)} ({sum(c['credit'] for c in card)} credits, "
           f"{sum(c['foreign'] for c in card)} foreign); banking lines: {len(deposit)} "
           f"({sum(d['into'] for d in deposit)} in)")

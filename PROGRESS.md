@@ -1,7 +1,7 @@
 # Progress: LifeLog
 Last updated: 2026-12-26
 ## Next up (top item = next session)
-Phase one: time. Money phase after it (items 15-18).
+Phase one: time. Money phase after it (items 17-20).
 
 Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self care, Appointment)
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
@@ -12,19 +12,23 @@ Two-tap evening logger (tag untracked evening time)
 7. Send taps to the web app (URL stays out of the repo) | files: logger page, apps-script/Code.gs if needed | done when: a test tap appears as one row in the Sheet
 8. Phone test | files: none | done when: a real evening tagged from the phone shows in the Sheet
 
-Garmin sleep puller (Python)
+Garmin sleep puller (Python), into the shared `signals` tab
 9. Choose how to log in to Garmin (a new library asks Jing first) | files: none (record in Decisions) | done when: approach and any dependency approved
 10. Read the password from macOS Keychain (service `garmin-connect`) | files: sleep/ (new puller script) | done when: script signs in without the password in code or files
-11. Fetch recent nights and map them to `sleep` tab rows | files: sleep/ puller script | done when: rows match the `sleep` tab columns
+11. Fetch recent nights and map each to one `signals` row: start = fell asleep, end = woke up, source = garmin, type = sleep | files: sleep/ puller script | done when: rows match the `signals` columns
 12. Dry-run mode: show rows, send nothing | files: sleep/ puller script | done when: dry run prints the last few nights
-13. Send rows to the Sheet | files: sleep/ puller script | done when: rows land in `sleep`, re-running doesn't double them
+13. Add the `signals` tab to the existing LifeLog Sheet (one new log type in `apps-script/Code.gs` TABS) and send the rows there | files: sleep/ puller script, apps-script/Code.gs | done when: rows land in `signals`, re-running doesn't double them (Jing redeploys the web app)
 14. Run it daily | files: sleep/ puller script and a schedule | done when: a new night appears without a manual run
 
+Signals into the calendar
+15. Geofence pings into `signals`: the arrive/leave automations send source = geofence, type = arrive_home / leave_home / arrive_work / leave_work, start = the moment, end blank | files: shortcuts/README.md, apps-script/Code.gs | done when: a test ping lands in `signals` (Jing changes the automations on the phone)
+16. Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
+
 Money phase (after phase one): monthly CTBC bank statement, automated
-15. Find the monthly CTBC e-statement mail in Gmail and confirm it opens with no password (Jing turned the password off) | files: none (record the mail's sender, subject and attachment type in Decisions, never its contents) | done when: the latest statement is found and readable
-16. Statement reader: turn one statement into `spend` rows (salary in, ATM cash out, transfers, card and debit purchases), ids `ctbc_stmt:<line hash>` | files: money/ (extend `Code.gs`, next to the CTBC top-up importer) | done when: one month's rows add up to the statement's own totals
-17. Matching pass: bank rows against e-invoices (same day +-1, same amount) and wallet top-ups as transfers, per `money/README.md` | files: money/Code.gs | done when: a month has no purchase counted twice
-18. Run it monthly by itself when the statement mail arrives | files: money/Code.gs (trigger) | done when: the next statement lands in `spend` with no manual step
+17. Find the monthly CTBC e-statement mail in Gmail and confirm it opens with no password (Jing turned the password off) | files: none (record the mail's sender, subject and attachment type in Decisions, never its contents) | done when: the latest statement is found and readable
+18. Statement reader: turn one statement into `spend` rows (salary in, ATM cash out, transfers, card and debit purchases), ids `ctbc_stmt:<line hash>` | files: money/ (extend `Code.gs`, next to the CTBC top-up importer) | done when: one month's rows add up to the statement's own totals
+19. Matching pass: bank rows against e-invoices (same day +-1, same amount) and wallet top-ups as transfers, per `money/README.md` | files: money/Code.gs | done when: a month has no purchase counted twice
+20. Run it monthly by itself when the statement mail arrives | files: money/Code.gs (trigger) | done when: the next statement lands in `spend` with no manual step
 Notes: LINE Pay purchases show on the statement only as top-ups, so item detail still comes from the e-invoice (發票存摺) export. Statement contents, account numbers and amounts never go in this repo.
 ## Done
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
@@ -32,6 +36,9 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26 item 3: Weekly page: hours per bucket, this week vs last (commit: see `git log --grep "item 3:"`). Live dashboard updated: Week tab under Time, six calendar sources, params cal_from/cal_to.
 - 2026-12-26 setup: cloned Owlareyou/lifelogger at f66a5a9; added CLAUDE.md and PROGRESS.md (not committed yet)
 ## Decisions
+- 2026-12-26: Raw signals stay in the existing LifeLog Google Sheet (the one the Shortcuts already write to), not a new one. The repo names it; its id stays out.
+- 2026-12-26: Garmin sleep and the geofence commute pings share one `signals` tab: start, end, source, type. Sleep is a span; a ping is one moment, so its end is blank.
+- 2026-12-26: Raw rows in the Sheet are turned into Google Calendar blocks (e.g. commute 17:00-18:00), so the calendar is the one place the dashboard reads time from.
 - 2026-12-26: Week page compares whole weeks, Monday to Sunday, so this week includes events still ahead (the calendar is the plan). It sits as a Week tab in the Time section of the live dashboard.
 - 2026-12-26: The repo's dashboard copy keeps example money figures; the live dashboard has the real ones. Edit each in place, never copy one over the other.
 - 2026-12-26: Calendar hours: timed events only (all-day add 0 h), cancelled left out, split at Taipei midnight, overlaps within one bucket counted once, an hour on two bucket calendars counts in both. Checked against the raw events for Dec 15, 20, 23, 24, 25 (22 totals match).

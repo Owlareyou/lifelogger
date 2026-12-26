@@ -46,8 +46,10 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26: Phase one is time (weekly dashboard, evening logger, Garmin puller, in that order); money after.
 - 2026-12-26: Use the long-builds method: one PROGRESS.md item per session, commit per item, no pushing without asking.
 ## Gotchas
+- The live dashboard only checks its own drawing while it is open in a browser, so a change can't be fully checked until Jing opens it.
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
+- Item 9: Garmin login needs Jing's pick. The usual library (garminconnect) needs Python 3.12+ (this Mac has 3.10, uv can add 3.12 for this folder only) and reports say Garmin changed its sign-in in 2026, so it may need a fork. The other path is the Log Sleep Shortcut already written (Apple Health, no password, no sleep score).
 - Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.
 - Item 5: where evening taps land, and where the logger lives, is Jing's call (see options in the session report).

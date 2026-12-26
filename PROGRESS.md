@@ -1,5 +1,14 @@
 # Progress: LifeLog
 Last updated: 2026-12-26
+## Settle before the next run (ask Jing in one batch)
+- Item 5: evening logger = an iPhone Shortcut "Log Evening"?
+- Items 6-7: which evening blocks to offer (e.g. 18-20, 20-22, 22-24) and which buckets (the six calendars?). Do taps go to `signals` (type evening_tag) and on to calendar blocks, in line with "the calendar is the one place"?
+- Item 9: add Python 3.12 (via uv, LifeLog folder only) and the garminconnect library?
+- Item 10: the first Keychain read shows a macOS "allow access" prompt, and Garmin may ask for a verification code: Jing at the Mac for that one run.
+- Items 13, 15: Jing redeploys the web app after `Code.gs` changes and edits the geofence automations on the phone.
+- Item 16: which calendar gets sleep blocks and commute blocks (an existing one or new "Sleep"/"Commute" calendars), and where the converter runs (standalone Apps Script on a timer, or Python on the Mac).
+- Items 17-18: the CTBC statement is likely a PDF; read it in Apps Script (Drive conversion) or in Python on the Mac?
+- When to push finished work to GitHub.
 ## Next up (top item = next session)
 Phase one: time. Money phase after it (items 17-20).
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "The live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo. The subscriptions list is a private attached file and isn't included.",
+  "_comment": "The live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo. The subscriptions list is a private attached file and isn't included. Calendar sources use YOUR_<BUCKET>_CALENDAR_ID placeholders; the real ids stay in the private dashboard. {{cal_from}} and {{cal_to}} are filled by calendar.js (Monday of last week to Monday of next week).",
   "time": {
     "title": "Time log (Sheet tab: time)",
     "description": "Every Log Event entry the Shortcuts send to the LifeLog Sheet.",
@@ -53,6 +53,150 @@
       "args": {
         "spreadsheetId": "YOUR_SHEET_ID",
         "range": "sleep!A1:L"
+      }
+    }
+  },
+  "cal_work": {
+    "title": "Work calendar",
+    "description": "Events on the Work bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_WORK_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_learning": {
+    "title": "Learning calendar",
+    "description": "Events on the Learning bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_LEARNING_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_fun": {
+    "title": "Fun calendar",
+    "description": "Events on the Fun bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_FUN_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_social": {
+    "title": "Social calendar",
+    "description": "Events on the Social bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_SOCIAL_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_self_care": {
+    "title": "Self care calendar",
+    "description": "Events on the Self care bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_SELF_CARE_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_appointment": {
+    "title": "Appointment calendar",
+    "description": "Events on the Appointment bucket calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_APPOINTMENT_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
       }
     }
   }

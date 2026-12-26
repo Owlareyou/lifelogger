@@ -4,7 +4,6 @@ Last updated: 2026-12-26
 Phase one: time. Money comes after phase one.
 
 Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self care, Appointment)
-2. Loader: calendar events -> hours per bucket per day | files: dashboard/ (new loader file) | done when: a known day's hours per bucket come out right
 3. Weekly page: hours per bucket, this week vs last | files: dashboard/ (new page file), dashboard/index.html, dashboard/nav.js | done when: page shows both weeks for all six buckets
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
 
@@ -22,13 +21,16 @@ Garmin sleep puller (Python)
 13. Send rows to the Sheet | files: sleep/ puller script | done when: rows land in `sleep`, re-running doesn't double them
 14. Run it daily | files: sleep/ puller script and a schedule | done when: a new night appears without a manual run
 ## Done
-- 2026-12-26 item 1: Find the six bucket calendars (commit: see `git log --grep "item 1:"`)
+- 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
+- 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit: see `git log --grep "item 2:"`)
 - 2026-12-26 setup: cloned Owlareyou/lifelogger at f66a5a9; added CLAUDE.md and PROGRESS.md (not committed yet)
 ## Decisions
+- 2026-12-26: Calendar hours: timed events only (all-day add 0 h), cancelled left out, split at Taipei midnight, overlaps within one bucket counted once, an hour on two bucket calendars counts in both. Checked against the raw events for Dec 15, 20, 23, 24, 25 (22 totals match).
 - 2026-12-26: Bucket calendars, found via the Google Calendar connector (all Asia/Taipei): Work, Learning, Fun, Social, Self care, Appointment. Their calendar IDs are personal and stay out of this repo; the dashboard looks them up by name at run time, or uses a placeholder like the Sheet ID does. Not buckets: Holidays in Taiwan, the family calendar, the primary calendar.
 - 2026-12-26: Phase one is time (weekly dashboard, evening logger, Garmin puller, in that order); money after.
 - 2026-12-26: Use the long-builds method: one PROGRESS.md item per session, commit per item, no pushing without asking.
 ## Gotchas
+- The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
 - (none yet)

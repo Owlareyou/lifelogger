@@ -15,6 +15,9 @@ and d3.
 - `time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`:
   one file per page, each with its own loaders, calculations and charts.
   `sleep.js` also draws the sleep card on the Time page.
+- `calendar.js`: the six bucket calendars (Work, Learning, Fun, Social, Self care,
+  Appointment): one loader per calendar and `cal_by_day`, hours per bucket per
+  Taipei day for last week and this week. `node dashboard/calendar.test.js` checks it.
 - `nav.js`: the top bar: time-frame slider, Section dropdown and tabs, and
   the refresh button.
 

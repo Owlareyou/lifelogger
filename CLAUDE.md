@@ -18,7 +18,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - `shortcuts/`: how the iPhone Shortcuts are wired (docs only).
 - `sleep/`: Garmin export converter (`garmin_export_to_rows.py`) and the sleep plan.
 - `money/`: money Apps Script importer (`Code.gs`), `clean_einvoice.py`, `category_rules.csv` (seed rules), `build/build_spend.py`; README has the `spend` tab schema and double-count rules.
-- `dashboard/`: dashboard source: `index.html`, `styles.css`, `core.js` (shared helpers), one file per page (`time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`), `calendar.js` (bucket calendars, test: `node dashboard/calendar.test.js`), `nav.js`, `loader.js`, `datasets.example.json` (placeholder data sources).
+- `dashboard/`: dashboard source: `index.html`, `styles.css`, `core.js` (shared helpers), one file per page (`time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`), `calendar.js` (bucket calendars, test: `node dashboard/calendar.test.js`), `week.js` (Week page), `nav.js`, `loader.js`, `datasets.example.json` (placeholder data sources).
 - `flow/index.html`: one-page data-flow map, doubles as the roadmap.
 - `docs/`: `status.md` (where things stand), `config.md` (where secrets live), `plan-2026-07.md` (original plan).
 ## Rules
@@ -26,6 +26,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - Check each item against its "done when" yourself, against the source data (e.g. computed hours vs the raw calendar events), instead of asking Jing for numbers.
 - Commit after each item: "item <n>: <title>".
 - Don't touch: secrets and data. This repo is public. Never write the Apps Script web app URL (`https://script.google.com/macros/s/.../exec`), the deployment ID, `LOG_TOKEN`, the Sheet ID, or any logged data (time, app, sleep, money amounts, statements, CSV exports, `money/build/calendar_blocks.json`) into it; use the placeholders in `docs/config.md` (`<WEB_APP_URL>`, `<LOG_TOKEN>`, `YOUR_SHEET_ID`). Don't commit `.env*`, `config.local.*`, `.clasp*.json`, `*.csv` (except `money/category_rules.csv`) or `data/`. Don't change `.gitignore` rules that block these. Don't redeploy the web app or change its access settings.
+- The live dashboard is a private claude.ai Data artifact ("LifeLog"); its files and data sources live in its store, not here. It holds the real calendar ids and money figures; this repo's copy uses placeholders and example figures. Change both, each in place.
 - Ask before adding a dependency or deleting files.
 # Compact instructions
 Keep the current item, files changed and test results.

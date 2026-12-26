@@ -26,6 +26,7 @@
   <div class="ll-tabs" id="ll-subtabs" role="tablist" aria-label="Pages in this section">
     <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" data-group="time" aria-controls="time" aria-selected="true">Time</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-apps" data-tab="apps" data-group="time" aria-controls="apps" aria-selected="false">Apps</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-week" data-tab="week" data-group="time" aria-controls="week" aria-selected="false">Week</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-money" data-tab="money" data-group="money" aria-controls="money" aria-selected="false" hidden>Spending</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-ideal" data-tab="ideal" data-group="money" aria-controls="ideal" aria-selected="false" hidden>Ideal</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-subs" data-tab="subs" data-group="money" aria-controls="subs" aria-selected="false" hidden>Subscriptions</button>
@@ -140,6 +141,23 @@
       <div class="ll-card" id="app-per-day" data-embeddable>
         <h3 class="ll-h3">App opens per day in the time frame</h3>
         <div class="ll-chart dash-skeleton" data-draw="appDays" data-source="app_by_day"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="week" role="tabpanel" aria-labelledby="ll-tab-week" hidden>
+    <h2 class="ll-h2">Week</h2>
+    <p class="ll-sub">Hours on your six bucket calendars: <b class="dash-skeleton" data-draw="wk_this_total" data-source="cal_week_summary" data-field="this_total" data-row="0">—</b> this week (<b class="dash-skeleton" data-draw="wk_this_span" data-source="cal_week_summary" data-field="this_span" data-row="0">—</b>) against <b class="dash-skeleton" data-draw="wk_last_total" data-source="cal_week_summary" data-field="last_total" data-row="0">—</b> last week (<b class="dash-skeleton" data-draw="wk_last_span" data-source="cal_week_summary" data-field="last_span" data-row="0">—</b>), <b class="dash-skeleton" data-draw="wk_change" data-source="cal_week_summary" data-field="change" data-row="0">—</b>. This week counts events still ahead of today too, since the calendar is your plan.</p>
+
+    <div class="ll-card" id="week-buckets" data-embeddable>
+      <h3 class="ll-h3">This week against last week, by bucket</h3>
+      <p class="ll-sub">Bar: hours on that calendar from Monday to Sunday this week. Line: last week. Events that overlap on one calendar count once; an hour on two calendars counts on both. All-day events add no hours. The Work calendar holds overtime only, so office hours are on the Time page instead.</p>
+      <div class="ll-chart ll-hbars dash-skeleton" data-draw="wkBars" data-source="cal_week" style="min-height:170px"></div>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="cal_week" data-row-key="bucket">
+          <thead><tr><th data-field="bucket">Bucket</th><th class="ll-r" data-field="this_week">This week</th><th class="ll-r" data-field="last_week">Last week</th><th class="ll-r" data-field="diff">Change</th></tr></thead>
+          <tbody data-draw="wkRows"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -409,5 +427,7 @@
 <script src="spending.js"></script>
 <script src="ideal.js"></script>
 <script src="subs.js"></script>
+<script src="calendar.js"></script>
+<script src="week.js"></script>
 <script src="nav.js"></script>
 <script src="sleep.js"></script>

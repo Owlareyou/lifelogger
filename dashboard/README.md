@@ -18,6 +18,8 @@ and d3.
 - `calendar.js`: the six bucket calendars (Work, Learning, Fun, Social, Self care,
   Appointment): one loader per calendar and `cal_by_day`, hours per bucket per
   Taipei day for last week and this week. `node dashboard/calendar.test.js` checks it.
+- `week.js`: the Week page (Time section): hours per bucket calendar this week
+  against last week, from `cal_by_day`.
 - `nav.js`: the top bar: time-frame slider, Section dropdown and tabs, and
   the refresh button.
 

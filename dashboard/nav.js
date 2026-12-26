@@ -34,7 +34,7 @@ document.querySelectorAll('.ll-range-stops span').forEach((sp) => sp.addEventLis
 llRangeUI(Math.max(0, LL_RANGES.indexOf(llRange())));
 
 // Navigation: a Section dropdown (Time, Sleep, Money) and the pages inside it as tabs.
-const LL_PAGES = { time: 'time', apps: 'time', sleep: 'sleep', money: 'money', ideal: 'money', subs: 'money' };
+const LL_PAGES = { time: 'time', apps: 'time', week: 'time', sleep: 'sleep', money: 'money', ideal: 'money', subs: 'money' };
 const LL_GROUP_FIRST = { time: 'time', sleep: 'sleep', money: 'money' };
 const llShow = (id, push) => {
   if (!LL_PAGES[id]) id = 'time';
@@ -48,9 +48,9 @@ const llShow = (id, push) => {
 };
 document.querySelectorAll('.ll-tab').forEach((b) => b.addEventListener('click', () => llShow(b.dataset.tab, true)));
 document.querySelectorAll('#ll-group').forEach((sel) => sel.addEventListener('change', () => llShow(LL_GROUP_FIRST[sel.value] || 'time', true)));
-const llPageFor = (k) => (LL_PAGES[k] ? k : k.indexOf('app-') === 0 ? 'apps' : k.indexOf('spend-') === 0 ? 'money' : k.indexOf('ideal-') === 0 ? 'ideal' : k.indexOf('subs-') === 0 ? 'subs' : k.indexOf('sleep-') === 0 ? 'sleep' : 'time');
+const llPageFor = (k) => (LL_PAGES[k] ? k : k.indexOf('app-') === 0 ? 'apps' : k.indexOf('week-') === 0 ? 'week' : k.indexOf('spend-') === 0 ? 'money' : k.indexOf('ideal-') === 0 ? 'ideal' : k.indexOf('subs-') === 0 ? 'subs' : k.indexOf('sleep-') === 0 ? 'sleep' : 'time');
 llShow(llPageFor((location.hash || '').slice(1)), false);
 window.addEventListener('hashchange', () => { const k = (location.hash || '').slice(1); if (k) llShow(llPageFor(k), false); });
 
-document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('time'); dash.refresh('app'); dash.refresh('spend'); dash.refresh('spend_items'); }));
+document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('time'); dash.refresh('app'); dash.refresh('spend'); dash.refresh('spend_items'); (window.LL_CAL || []).forEach((c) => dash.refresh(c.id)); }));
 

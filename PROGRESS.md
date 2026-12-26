@@ -1,14 +1,5 @@
 # Progress: LifeLog
 Last updated: 2026-12-26
-## Settle before the next run (ask Jing in one batch)
-- Item 5: evening logger = an iPhone Shortcut "Log Evening"?
-- Items 6-7: which evening blocks to offer (e.g. 18-20, 20-22, 22-24) and which buckets (the six calendars?). Do taps go to `signals` (type evening_tag) and on to calendar blocks, in line with "the calendar is the one place"?
-- Item 9: add Python 3.12 (via uv, LifeLog folder only) and the garminconnect library?
-- Item 10: the first Keychain read shows a macOS "allow access" prompt, and Garmin may ask for a verification code: Jing at the Mac for that one run.
-- Items 13, 15: Jing redeploys the web app after `Code.gs` changes and edits the geofence automations on the phone.
-- Item 16: which calendar gets sleep blocks and commute blocks (an existing one or new "Sleep"/"Commute" calendars), and where the converter runs (standalone Apps Script on a timer, or Python on the Mac).
-- Items 17-18: the CTBC statement is likely a PDF; read it in Apps Script (Drive conversion) or in Python on the Mac?
-- When to push finished work to GitHub.
 ## Next up (top item = next session)
 Phase one: time. Money phase after it (items 17-20).
 
@@ -16,7 +7,6 @@ Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self c
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
 
 Two-tap evening logger (tag untracked evening time)
-5. Decide where taps land (likely the existing web app and the `time` tab) | files: none (record in Decisions) | done when: decision written in Decisions
 6. Logger page: tap the evening block, then tap a bucket | files: new logger page | done when: page works in a phone-size browser, no console errors
 7. Send taps to the web app (URL stays out of the repo) | files: logger page, apps-script/Code.gs if needed | done when: a test tap appears as one row in the Sheet
 8. Phone test | files: none | done when: a real evening tagged from the phone shows in the Sheet
@@ -42,9 +32,16 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 ## Done
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)
+- 2026-12-26 item 5: Decide where taps land (Shortcut -> web app -> `signals`, see Decisions)
 - 2026-12-26 item 3: Weekly page: hours per bucket, this week vs last (commit: see `git log --grep "item 3:"`). Live dashboard updated: Week tab under Time, six calendar sources, params cal_from/cal_to.
 - 2026-12-26 setup: cloned Owlareyou/lifelogger at f66a5a9; added CLAUDE.md and PROGRESS.md (not committed yet)
 ## Decisions
+- 2026-12-26 (Jing, settled up front): evening logger is an iPhone Shortcut "Log Evening" with blocks 18-20, 20-22, 22-24 and the six bucket calendars; taps go to the `signals` tab (type evening_tag), then become calendar blocks.
+- 2026-12-26 (Jing): Python 3.12 via uv for the LifeLog folder only, plus the garminconnect library. Jing is at the Mac for the first Garmin run (Keychain prompt, Garmin verification code).
+- 2026-12-26 (Jing): Jing redeploys the web app after `Code.gs` changes and edits the geofence automations on the phone when those items come up.
+- 2026-12-26 (Jing): new "Sleep" and "Commute" calendars get the blocks; the signals-to-calendar converter is a standalone Apps Script on a timer.
+- 2026-12-26 (Jing): the CTBC statement is read with Python on the Mac.
+- 2026-12-26 (Jing): push to GitHub at the end of each phase, after Jing has looked.
 - 2026-12-26: Raw signals stay in the existing LifeLog Google Sheet (the one the Shortcuts already write to), not a new one. The repo names it; its id stays out.
 - 2026-12-26: Garmin sleep and the geofence commute pings share one `signals` tab: start, end, source, type. Sleep is a span; a ping is one moment, so its end is blank.
 - 2026-12-26: Raw rows in the Sheet are turned into Google Calendar blocks (e.g. commute 17:00-18:00), so the calendar is the one place the dashboard reads time from.
@@ -59,6 +56,4 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
-- Item 9: Garmin login needs Jing's pick. The usual library (garminconnect) needs Python 3.12+ (this Mac has 3.10, uv can add 3.12 for this folder only) and reports say Garmin changed its sign-in in 2026, so it may need a fork. The other path is the Log Sleep Shortcut already written (Apple Health, no password, no sleep score).
 - Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.
-- Item 5: where evening taps land, and where the logger lives, is Jing's call (see options in the session report).

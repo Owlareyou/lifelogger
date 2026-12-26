@@ -1,0 +1,2 @@
+# Python 3.12 (uv, .venv in the LifeLog folder). Install: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r sleep/requirements.txt
+garminconnect==0.3.23

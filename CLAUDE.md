@@ -4,7 +4,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 ## Stack
 - iPhone Shortcuts POST JSON to a Google Apps Script web app (`apps-script/Code.gs`, bound to the LifeLog Google Sheet), which appends rows to Sheet tabs `time`, `app`, `sleep`, `sleep_samples`.
 - A separate standalone Apps Script project for money (`money/Code.gs`, Gmail read-only) writes the `spend` tab.
-- Python 3 standard-library scripts run locally to clean exports (e-invoice, Garmin) and build `spend` rows.
+- Python 3 scripts run locally (standard library; the Garmin puller also uses garminconnect in `.venv`) to clean exports (e-invoice, Garmin) and build `spend` rows.
 - Dashboard: HTML/CSS + vanilla JS files that run inside the claude.ai dashboard runtime (provides `dash.*` and d3) and read the Sheet through the Google Sheets connector. Not a standalone web page.
 - No package manager, no build step. One small Node check: `node dashboard/calendar.test.js`.
 ## How to run and test
@@ -16,7 +16,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - `index.html`: GitHub Pages placeholder.
 - `apps-script/`: intake web app (`Code.gs`, `appsscript.json`) that receives Shortcut entries; README has the request format and deploy steps.
 - `shortcuts/`: how the iPhone Shortcuts are wired (docs only).
-- `sleep/`: Garmin export converter (`garmin_export_to_rows.py`) and the sleep plan.
+- `sleep/`: Garmin export converter (`garmin_export_to_rows.py`), daily Garmin puller (`garmin_pull.py`, Python 3.12 in `.venv`, secrets from Keychain), and the sleep plan.
 - `money/`: money Apps Script importer (`Code.gs`), `clean_einvoice.py`, `category_rules.csv` (seed rules), `build/build_spend.py`; README has the `spend` tab schema and double-count rules.
 - `dashboard/`: dashboard source: `index.html`, `styles.css`, `core.js` (shared helpers), one file per page (`time.js`, `apps.js`, `spending.js`, `ideal.js`, `subs.js`, `sleep.js`), `calendar.js` (bucket calendars, test: `node dashboard/calendar.test.js`), `week.js` (Week page), `nav.js`, `loader.js`, `datasets.example.json` (placeholder data sources).
 - `flow/index.html`: one-page data-flow map, doubles as the roadmap.

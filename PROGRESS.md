@@ -10,10 +10,6 @@ Two-tap evening logger (tag untracked evening time)
 8. Phone test | files: none | done when: a real evening tagged from the phone shows in the Sheet
 
 Garmin sleep puller (Python), into the shared `signals` tab
-9. Choose how to log in to Garmin (a new library asks Jing first) | files: none (record in Decisions) | done when: approach and any dependency approved
-10. Read the password from macOS Keychain (service `garmin-connect`) | files: sleep/ (new puller script) | done when: script signs in without the password in code or files
-11. Fetch recent nights and map each to one `signals` row: start = fell asleep, end = woke up, source = garmin, type = sleep | files: sleep/ puller script | done when: rows match the `signals` columns
-12. Dry-run mode: show rows, send nothing | files: sleep/ puller script | done when: dry run prints the last few nights
 13. Add the `signals` tab to the existing LifeLog Sheet (one new log type in `apps-script/Code.gs` TABS) and send the rows there | files: sleep/ puller script, apps-script/Code.gs | done when: rows land in `signals`, re-running doesn't double them (Jing redeploys the web app)
 14. Run it daily | files: sleep/ puller script and a schedule | done when: a new night appears without a manual run
 
@@ -30,6 +26,10 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 ## Done
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)
+- 2026-12-26 item 9: Garmin login: garminconnect 0.3.23 on Python 3.12 (uv, `.venv`, `sleep/requirements.txt`)
+- 2026-12-26 item 10: `sleep/garmin_pull.py` reads the Garmin email and password from Keychain (`garmin-connect`); signed in with no verification code; tokens kept in ~/.garminconnect
+- 2026-12-26 item 11: nights -> `signals` rows (id garmin:sleep:<night>, start, end, type sleep, value = sleep score, stage hours in extra); conversion checked offline
+- 2026-12-26 item 12: dry run is the default; real dry run returned the recorded nights of the last 8 days (3 of 8; the rest are empty at Garmin too)
 - 2026-12-26 item 6: Logger: "Log Evening" Shortcut steps written in shortcuts/README.md (block menu, bucket list, POST to `signals`)
 - 2026-12-26 item 7: `signals` log type in apps-script/Code.gs, upserted by id; checked against a fake Sheet (add, replace, skip, bad token, time log unchanged). Live once Jing redeploys.
 - 2026-12-26 item 5: Decide where taps land (Shortcut -> web app -> `signals`, see Decisions)
@@ -52,9 +52,11 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26: Phase one is time (weekly dashboard, evening logger, Garmin puller, in that order); money after.
 - 2026-12-26: Use the long-builds method: one PROGRESS.md item per session, commit per item, no pushing without asking.
 ## Gotchas
+- Garmin has no sleep record for many nights (3 of the last 8); the puller skips those, it never fills them in.
 - The live dashboard only checks its own drawing while it is open in a browser, so a change can't be fully checked until Jing opens it.
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
+- Item 13 (send sleep rows): needs the web app redeployed with `signals` (item 8 step) and two Keychain items Jing adds on the Mac: `security add-generic-password -s lifelog-web-app-url -a lifelog -w` (paste the /exec URL) and `security add-generic-password -s lifelog-log-token -a lifelog -w` (paste LOG_TOKEN). Then: `.venv/bin/python sleep/garmin_pull.py --days 8 --send`.
 - Item 8 (phone test): Jing pastes the new apps-script/Code.gs into the Sheet's Apps Script, runs testSignals once, redeploys (Manage deployments > edit > New version), then builds Log Evening from shortcuts/README.md and tags one evening.
 - Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.

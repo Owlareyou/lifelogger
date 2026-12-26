@@ -54,3 +54,15 @@ after.
 - Weekly table: work hours, average sleep, average bedtime, short nights.
 - Baseline: everything before 2027-01-01, with a workweeks-only version since
   holidays skew it.
+
+## Daily puller (`garmin_pull.py`)
+Pulls recent nights straight from Garmin Connect and sends them to the `signals`
+tab (one row per night, id `garmin:sleep:<night>`, so re-runs replace).
+
+```
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r sleep/requirements.txt
+.venv/bin/python sleep/garmin_pull.py --days 3          # dry run, sends nothing
+.venv/bin/python sleep/garmin_pull.py --days 3 --send   # send to the web app
+```
+The Garmin email and password, the web app URL and LOG_TOKEN come from the
+macOS Keychain (see the script's header). Nothing secret is in this repo.

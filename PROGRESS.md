@@ -35,4 +35,5 @@ Garmin sleep puller (Python)
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
-- (none yet)
+- Item 4: totals already match the raw calendar events (Dec 14-27), but the live Week tab hasn't been drawn yet: the dashboard only checks itself while it is open. Needs Jing to open LifeLog > Time > Week once.
+- Item 5: where evening taps land, and where the logger lives, is Jing's call (see options in the session report).

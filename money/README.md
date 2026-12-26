@@ -10,7 +10,7 @@ records that already exist, not logged purchase by purchase.
 |---|---|---|---|
 | Bank top-up mails (方便付交易結果通知) | bank -> LINE Pay Money top-ups (amount, date) | Gmail, automatic | importer ready (`Code.gs`) |
 | E-invoice carrier (手機條碼 / 載具) | every invoiced purchase: store, amount, date, items | monthly CSV export | cleaner ready (`clean_einvoice.py`) |
-| Bank e-statement | salary in, ATM cash out, transfers out | monthly e-statement PDF by mail | planned |
+| Bank e-statement | debit card purchases and refunds, online banking transfers (salary / ATM lines if any) | monthly e-statement PDF by mail | reader ready (`ctbc_statement.py`, numbers only: memos and merchant names are bitmap text) |
 | Payslip | monthly income | to confirm | planned |
 | Cash | ATM withdrawals (transfers) + cash purchases with an e-invoice | statement + e-invoice | planned |
 
@@ -45,6 +45,13 @@ line item, tagged item / discount / free). Junk lines such as carrier or
 payment notes are dropped. Your own store keywords go in an optional
 `pattern,category` CSV that stays local. The Sheet importer (next step) will
 load these, keyed by invoice number so re-runs are safe.
+
+## Bank e-statement reader
+`python3 -I money/ctbc_statement.py <statement.pdf> <out.csv>` (needs `pdftotext`
+from poppler) writes `spend` rows with ids `ctbc_stmt:<yyymm>:<line hash>`:
+debit card lines as `purchase` / `refund` (counted, `pay_method` card) and
+online banking lines as `review` (not counted) until their memo can be read.
+`--check` prints pass/fail only. Keep the PDF and the CSV outside the repo.
 
 ## `spend` tab
 

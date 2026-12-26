@@ -22,6 +22,7 @@ Money phase (after phase one): monthly CTBC bank statement, automated
 20. Run it monthly by itself when the statement mail arrives | files: money/Code.gs (trigger) | done when: the next statement lands in `spend` with no manual step
 Notes: LINE Pay purchases show on the statement only as top-ups, so item detail still comes from the e-invoice (發票存摺) export. Statement contents, account numbers and amounts never go in this repo.
 ## Done
+- 2026-12-26 item 18: `money/ctbc_statement.py` turns a statement into `spend` rows (Python, per Decisions, not Code.gs). The statement prints no totals, so "done when" became: every domestic card line equals its 消費地金額, the last banking balance equals the summary closing balance, every dated line is read, and page 2 and page 4 match the rendered pages (116 rows, 4 refunds, 2 foreign)
 - 2026-12-26 item 17: latest CTBC e-statement found in Gmail (Dec 2026, period Nov 13 - Dec 12); the PDF is not encrypted and opens with no password
 - 2026-12-26 item 1: Find the six bucket calendars (commit 4301254)
 - 2026-12-26 item 2: Loader: calendar events -> hours per bucket per day (commit cd01686)
@@ -62,6 +63,7 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - The Work calendar only holds overtime (加班), not regular office hours; those come from arrive_work/leave_work in the `time` tab. Calendar Work hours alone will look low.
 - Two calendar names end in a space ("Self care ", "Appointment "). Match names trimmed.
 ## Blocked
+- Item 18 follow-up (needs Jing): card merchant names and banking memos are bitmap text. Recommended: OCR with Tesseract (`brew install tesseract tesseract-lang`, Traditional Chinese), a new tool, so it needs Jing's OK. Without it, card purchases still get names by matching e-invoices (item 19), but banking memos (bills, stock buys) stay `review`.
 - Item 16 (calendar blocks): converter written and tested (calendar-sync/). Needs Jing to turn on the Apps Script API (https://script.google.com/home/usersettings); then `clasp create` + `clasp push` from calendar-sync/, Jing sets SHEET_ID and runs setup() once (creates the Sleep and Commute calendars). After that: add the Sleep and Commute calendars to the Week page.
 - Item 13 (send sleep rows): needs the web app redeployed with `signals` (item 8 step) and two Keychain items Jing adds on the Mac: `security add-generic-password -s lifelog-web-app-url -a lifelog -w` (paste the /exec URL) and `security add-generic-password -s lifelog-log-token -a lifelog -w` (paste LOG_TOKEN). Then: `.venv/bin/python sleep/garmin_pull.py --days 8 --send`.
 - Item 8 (phone test): Jing pastes the new apps-script/Code.gs into the Sheet's Apps Script, runs testSignals once, redeploys (Manage deployments > edit > New version), then builds Log Evening from shortcuts/README.md and tags one evening.

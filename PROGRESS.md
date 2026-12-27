@@ -1,13 +1,17 @@
 # Progress: LifeLog
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 ## Next up (top item = next session)
 Phase one: time. Money phase after it (items 17-20).
 
 Weekly time dashboard (six bucket calendars: Work, Learning, Fun, Social, Self care, Appointment)
 4. Check the weekly page against a known week | files: none | done when: totals match that week's calendar
 
-Two-tap evening logger (tag untracked evening time)
-8. Phone test | files: none | done when: a real evening tagged from the phone shows in the Sheet
+Evening gaps logger (calendar is the source of truth; ask only about uncovered evening time)
+22. Gap finder: pure function that takes the evening's events (six bucket calendars + Commute) and evening_tag signals, and returns uncovered stretches of 30 min or more between 18:00 and 24:00, clipped to now; Node test | files: apps-script/gaps.gs (or Code.gs), apps-script/gaps.test.js | done when: the test covers no events, full cover, overlaps, a stretch under 30 min, a tag not yet on the calendar, after-midnight catch-up
+23. Web app log "gaps": POST {token, log: gaps, day?} returns {ok, day, gaps: [{start, end, label}]}; day defaults to now minus 6 h (Taipei); reads calendars by name, read-only | files: apps-script/Code.gs, appsscript.json (calendar.readonly) | done when: a real call returns tonight's gaps matching the calendar by eye (Jing approves the new calendar permission once; redeploy in place)
+24. "Log Evening" Shortcut, rebuilt: ask the web app for gaps; none -> notification "Evening's covered"; else for each gap choose a bucket (or Skip) and POST an evening_tag with that exact start/end | files: shortcuts/README.md | done when: a real gap tagged from the phone becomes a block on its bucket calendar
+25. Nightly automation at 23:30 runs Log Evening, plus a Home Screen button; run before 06:00 it checks the evening before | files: shortcuts/README.md | done when: the automation fires once and asks only about gaps
+8. Phone test (now covered by 24-25)
 
 Garmin sleep puller (Python), into the shared `signals` tab
 13. Add the `signals` tab to the existing LifeLog Sheet (one new log type in `apps-script/Code.gs` TABS) and send the rows there | files: sleep/ puller script, apps-script/Code.gs | done when: rows land in `signals`, re-running doesn't double them (Jing redeploys the web app)
@@ -40,6 +44,7 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - 2026-12-26 item 3: Weekly page: hours per bucket, this week vs last (commit: see `git log --grep "item 3:"`). Live dashboard updated: Week tab under Time, six calendar sources, params cal_from/cal_to.
 - 2026-12-26 setup: cloned Owlareyou/lifelogger at f66a5a9; added CLAUDE.md and PROGRESS.md (not committed yet)
 ## Decisions
+- 2026-12-27 (Jing): the calendar is the source of truth for evenings; the phone asks only about gaps. Covered = the six bucket calendars + Commute (not Sleep, family or main calendar). Ask once per uncovered stretch of 30 min or more and log exactly that span. Ask nightly at 23:30 plus a Home Screen button (before 06:00 = the evening before). The gap check runs in the web app, not in Shortcuts. This replaces the fixed 18-20/20-22/22-24 menu.
 - 2026-12-26 (Jing, settled up front): evening logger is an iPhone Shortcut "Log Evening" with blocks 18-20, 20-22, 22-24 and the six bucket calendars; taps go to the `signals` tab (type evening_tag), then become calendar blocks.
 - 2026-12-26 (Jing): Python 3.12 via uv for the LifeLog folder only, plus the garminconnect library. Jing is at the Mac for the first Garmin run (Keychain prompt, Garmin verification code).
 - 2026-12-26 (Jing): Jing redeploys the web app after `Code.gs` changes and edits the geofence automations on the phone when those items come up.

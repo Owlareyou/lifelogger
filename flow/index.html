@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LifeLog data flow</title>
-<meta name="claude:search" content="A phone-friendly planning map of how a personal life-tracking project moves its data, from logging on an iPhone through a web script into a spreadsheet and out to a dashboard. Each part is a box that taps open for details and is colored live, planned or on hold, so the page doubles as a roadmap. Looks like a vertical pipeline diagram or system architecture chart.">
+<meta name="claude:search" content="A phone-friendly planning map of how a personal life-tracking project moves its data, from a phone, a watch, calendars and bank mail through small scripts into a spreadsheet and calendars, and out to a dashboard. Each part is a box that taps open for details and is colored live, planned or on hold, so the page doubles as a roadmap. Looks like a vertical pipeline diagram or system architecture chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -85,153 +85,241 @@ details[open] summary .tag::after{transform:rotate(-135deg);margin-top:3px}
 footer{margin-top:32px;color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:420px){.map a{grid-template-columns:6.2em minmax(0,1fr) auto}}
+.pill.off{background:transparent;color:var(--off);border:1px dashed var(--off)}
+.road .now{color:var(--plan);font-weight:500}
 </style>
 </head>
 <body>
 <main>
   <h1>How LifeLog's data flows</h1>
-  <p class="lede">From the moment your iPhone logs something to where you see it. Tap any box for details. The colors make this your roadmap too. As of December 14, 2026.</p>
+  <p class="lede">From the moment your phone, watch, calendar or bank records something to where you see it. Tap any box for details. The colors make this your roadmap too. As of December 27, 2026.</p>
 
   <div class="chips" role="group" aria-label="Show boxes by status">
     <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
     <button class="chip" type="button" data-f="live" aria-pressed="false"><span class="dot live"></span>Live</button>
-    <button class="chip" type="button" data-f="plan" aria-pressed="false"><span class="dot plan"></span>Planned</button>
+    <button class="chip" type="button" data-f="plan" aria-pressed="false"><span class="dot plan"></span>Not running yet</button>
     <button class="chip" type="button" data-f="hold" aria-pressed="false"><span class="dot hold"></span>On hold</button>
+    <button class="chip" type="button" data-f="off" aria-pressed="false"><span class="dot off"></span>Retired</button>
   </div>
 
   <nav class="map" aria-label="Overview">
-    <a href="#log"><b>Where you log</b><span class="pills"><span class="pill live">2 live</span><span class="pill plan">2 planned</span><span class="pill hold">2 on hold</span></span><span class="go">›</span></a>
-    <a href="#travel"><b>How it travels</b><span class="pills"><span class="pill live">1 live</span><span class="pill hold">1 retired</span></span><span class="go">›</span></a>
-    <a href="#store"><b>Where it's stored</b><span class="pills"><span class="pill live">2 live</span><span class="pill plan">2 planned</span></span><span class="go">›</span></a>
-    <a href="#see"><b>Where you see it</b><span class="pills"><span class="pill live">2 live</span></span><span class="go">›</span></a>
-    <a href="#money" class="side"><b>Money</b><span class="pills"><span class="pill plan">2 planned</span></span><span class="go">›</span></a>
-    <a href="#code" class="side"><b>Code</b><span class="pills"><span class="pill live">1 live</span><span class="pill hold">1 on hold</span></span><span class="go">›</span></a>
+    <a href="#log"><b>Where it comes from</b><span class="pills"></span><span class="go">›</span></a>
+    <a href="#travel"><b>How it's processed</b><span class="pills"></span><span class="go">›</span></a>
+    <a href="#store"><b>Where it's stored</b><span class="pills"></span><span class="go">›</span></a>
+    <a href="#see"><b>Where you see it</b><span class="pills"></span><span class="go">›</span></a>
+    <a href="#gaps" class="side"><b>Still missing</b><span class="pills"></span><span class="go">›</span></a>
+    <a href="#code" class="side"><b>Code</b><span class="pills"></span><span class="go">›</span></a>
   </nav>
 
   <section id="log">
-    <div class="head"><h2>Where you log</h2><span class="small mute">iPhone</span></div>
-    <p class="why">Everything starts on your phone, mostly without you touching it.</p>
+    <div class="head"><h2>Where it comes from</h2><span class="small mute">iPhone, Garmin, Google, mail</span></div>
+    <p class="why">Almost everything arrives without you touching it. The one manual step left is the monthly e-invoice export.</p>
     <div class="boxes">
       <details class="live">
-        <summary><span class="t">Log Event</span><span class="tag">Live</span><span class="s">Records when you leave or arrive at home and work.</span></summary>
+        <summary><span class="t">Location pings</span><span class="tag">Live</span><span class="s">Leaving and arriving at home and work, logged by themselves.</span></summary>
         <div class="body">
           <ul>
-            <li>Fired by four location automations: leave home, arrive work, leave work, arrive home.</li>
-            <li>Can also be run by hand for a one-off event.</li>
-            <li>Each entry carries the event name, the phone's time and where it came from.</li>
+            <li>Four location automations run the Log Event Shortcut: leave home, arrive work, leave work, arrive home.</li>
+            <li>Each ping goes to the time tab, and since Dec 27 a second copy goes to the signals tab, which feeds the Commute calendar.</li>
+            <li>Log Event can still be run by hand for a one-off event.</li>
           </ul>
-          <dl class="kv"><dt>Sends to</dt><dd>the time tab</dd><dt>Effort</dt><dd>none, it runs by itself</dd><dt>Feeds</dt><dd>the work and commute chart</dd></dl>
+          <dl class="kv"><dt>Sends to</dt><dd>time and signals tabs</dd><dt>Feeds</dt><dd>work time, work and commute chart, Commute calendar</dd></dl>
         </div>
       </details>
       <details class="live">
-        <summary><span class="t">Log App</span><span class="tag">Live</span><span class="s">Records when you open the social apps you choose to track.</span></summary>
+        <summary><span class="t">Log App</span><span class="tag">Live</span><span class="s">Records when you open Threads or Instagram.</span></summary>
         <div class="body">
           <ul>
             <li>Fired by app-open automations, so it costs you nothing.</li>
-            <li>Shows how often the scroll apps pull you in, and when.</li>
+            <li>Names follow the Shortcut's style, like open_thread and open_instagram.</li>
           </ul>
-          <dl class="kv"><dt>Sends to</dt><dd>the app tab</dd><dt>Feeds</dt><dd>the Apps view on the dashboard</dd></dl>
+          <dl class="kv"><dt>Sends to</dt><dd>the app tab</dd><dt>Feeds</dt><dd>the Apps page</dd></dl>
         </div>
       </details>
-      <details class="plan">
-        <summary><span class="t">Day Check-in</span><span class="tag">Planned</span><span class="s">One tap at night to say where the day went.</span></summary>
-        <div class="body">
-          <ul>
-            <li>Five buckets: Rest, Growth, Care, Chores, Social.</li>
-            <li>Runs from the Action Button, with a 10 PM reminder automation.</li>
-            <li>This is the "actual" side of plan versus actual, and where study hours show up.</li>
-          </ul>
-          <dl class="kv"><dt>Would send to</dt><dd>the time tab, or its own tab</dd><dt>Effort</dt><dd>one tap a day</dd></dl>
-        </div>
-      </details>
-      <details class="plan">
-        <summary><span class="t">Apple Calendar, your plan</span><span class="tag">Planned</span><span class="s">The day's events, saved as what you meant to do.</span></summary>
-        <div class="body">
-          <ul>
-            <li>I can't read Apple Calendar from here, and the iPhone calendar link only works while the app is open.</li>
-            <li>So a Shortcut pulls the day's events each night and sends them to the Sheet.</li>
-            <li>Compared with Day Check-in, it shows planned time against what actually happened.</li>
-          </ul>
-          <dl class="kv"><dt>Would send to</dt><dd>a new plan tab</dd><dt>Open question</dt><dd>keep it in Apple Calendar, or move those calendars to Google so I can read them directly</dd></dl>
-        </div>
-      </details>
-      <details class="hold">
-        <summary><span class="t">Garmin sleep</span><span class="tag">On hold</span><span class="s">Sleep already syncs to Apple Health, but not into LifeLog yet.</span></summary>
-        <div class="body">
-          <ul>
-            <li>The data exists on the phone, so a Shortcut could send last night's sleep each morning.</li>
-            <li>Parked until time and money are working.</li>
-          </ul>
-        </div>
-      </details>
-      <details class="hold">
-        <summary><span class="t">Meal logging app</span><span class="tag">On hold</span><span class="s">The meal web app hasn't moved past its first page since July.</span></summary>
-        <div class="body">
-          <ul>
-            <li>Food is a basic, but hard to automate.</li>
-            <li>If it comes back, it would post to the same script with a meal tab.</li>
-          </ul>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <div class="flowto"><span>Each Shortcut sends its entry over the internet</span></div>
-
-  <section id="travel">
-    <div class="head"><h2>How it travels</h2><span class="small mute">Google Apps Script</span></div>
-    <p class="why">One small script is the only door into the Sheet.</p>
-    <div class="boxes">
       <details class="live">
-        <summary><span class="t">Apps Script web app</span><span class="tag">Live</span><span class="s">Takes each entry, checks it, and adds one row to the right tab.</span></summary>
+        <summary><span class="t">Google Calendar, six buckets</span><span class="tag">Live</span><span class="s">The official record of your time: Work, Learning, Fun, Social, Self care, Appointment.</span></summary>
         <div class="body">
           <ul>
-            <li>Each Shortcut ends with a "Get Contents of URL" step that sends the entry as JSON.</li>
-            <li>The script checks a secret token first. A wrong token writes nothing.</li>
-            <li>The entry's log field names the tab, like time or app, so a new log type is one small change.</li>
-            <li>It can only add rows. Nobody can read your data through it.</li>
+            <li>You add events in the Google Calendar app. Routines, workouts, project sessions and Friday badminton repeat by themselves.</li>
+            <li>Since Dec 22, time you tell me about goes on the matching calendar, never as rows in the Sheet.</li>
+            <li>The Work calendar holds overtime only. Regular office hours come from the location pings.</li>
           </ul>
-          <dl class="kv"><dt>Lives in</dt><dd>the LifeLog Sheet itself</dd><dt>Kept private</dt><dd>its address and token stay out of the public repo</dd></dl>
+          <dl class="kv"><dt>Read by</dt><dd>the Week page and the evening gap check</dd></dl>
         </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Garmin watch</span><span class="tag">Live</span><span class="s">Each night's sleep, pulled from Garmin Connect every morning.</span></summary>
+        <div class="body">
+          <ul>
+            <li>History back to Sep 2025 came from a Garmin account export on Dec 18.</li>
+            <li>Since Dec 27, a job on the Mac pulls the last few nights at 9:20 AM, with the score and sleep stages.</li>
+            <li>Nights Garmin has no record of are skipped, never filled in.</li>
+          </ul>
+          <dl class="kv"><dt>Sends to</dt><dd>sleep tab (export), signals tab (daily)</dd></dl>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">載具 e-invoices</span><span class="tag">Live</span><span class="s">What you bought and where, exported from 發票存摺 about once a month.</span></summary>
+        <div class="body">
+          <ul>
+            <li>The export is the one manual step. The Ministry's own site and app have no download.</li>
+            <li>Each CSV goes into money-inbox in the LifeLog Drive folder, then you tell me to load it.</li>
+            <li>Loaded so far: Jun 1 to Dec 17.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Bank e-statements</span><span class="tag">Live</span><span class="s">The monthly CTBC e-statement arrives by mail and is picked up by itself.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Shows card purchases, refunds and online banking transfers.</li>
+            <li>Every statement in Gmail since Nov 2023 is loaded, the older locked ones included.</li>
+            <li>The PDF goes to Drive by itself. Getting it to the Mac still needs one setup step, listed under Still missing.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Top-up mails</span><span class="tag">Ready</span><span class="s">Bank to LINE Pay Money top-ups, read from the notification mails.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Mobile wallet purchases only reach the bank as top-ups.</li>
+            <li>The importer is written. Top-ups count as transfers, never as spending.</li>
+            <li>I haven't confirmed that its daily timer is switched on.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Log Evening</span><span class="tag">Yours to build</span><span class="s">Asks only about evening time your calendar doesn't cover.</span></summary>
+        <div class="body">
+          <ul>
+            <li>At 11:30 PM it asks the web app for stretches of 30 minutes or more between 6 PM and midnight that no calendar covers.</li>
+            <li>You pick a bucket for each, or Skip. Each answer becomes a block on that calendar within the hour.</li>
+            <li>Run before 6 AM, it asks about the evening that just ended. A Home Screen button covers missed nights.</li>
+            <li>The gap check is live in the web app, and the Shortcut steps are written. Building it on the iPhone is yours.</li>
+          </ul>
+          <dl class="kv"><dt>Sends to</dt><dd>signals tab, as evening tags</dd><dt>Replaces</dt><dd>the Day Check-in idea</dd></dl>
+        </div>
+      </details>
+      <details class="hold">
+        <summary><span class="t">Meal logging app</span><span class="tag">On hold</span><span class="s">Food is a basic, but hard to automate.</span></summary>
+        <div class="body"><p>Meals are guessed from purchase times for now: breakfast, lunch, afternoon snack, dinner and late night.</p></div>
       </details>
       <details class="off">
-        <summary><span class="t">iCloud CSV files</span><span class="tag">Retired</span><span class="s">The old route: Shortcuts wrote lines to text files in iCloud.</span></summary>
+        <summary><span class="t">Day Check-in</span><span class="tag">Retired</span><span class="s">One tap a night with five buckets.</span></summary>
+        <div class="body"><p>Replaced by Log Evening, which asks only about time your calendar misses.</p></div>
+      </details>
+      <details class="off">
+        <summary><span class="t">Apple Calendar and Log Sleep</span><span class="tag">Retired</span><span class="s">Both routes went through the phone, and both were replaced.</span></summary>
+        <div class="body"><ul>
+          <li>The calendars moved to Google, which I can read directly.</li>
+          <li>The Apple Health sleep Shortcut gave way to pulling sleep straight from Garmin.</li>
+        </ul></div>
+      </details>
+      <details class="off">
+        <summary><span class="t">iCloud CSV files</span><span class="tag">Retired</span><span class="s">The first route: Shortcuts wrote lines to text files in iCloud.</span></summary>
+        <div class="body"><p>Dec 11 to 14 entries were copied into the Sheet, marked as backfill.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <div class="flowto"><span>Sent over the internet, or picked up from mail</span></div>
+
+  <section id="travel">
+    <div class="head"><h2>How it's processed</h2><span class="small mute">Apps Script and the Mac</span></div>
+    <p class="why">Three small Google scripts and three jobs on the Mac. Each one can run again without counting anything twice.</p>
+    <div class="boxes">
+      <details class="live">
+        <summary><span class="t">Intake web app</span><span class="tag">Live</span><span class="s">The one door into the Sheet: checks a token, then adds or updates rows.</span></summary>
         <div class="body">
           <ul>
-            <li>Hard for a script or for me to read, which is why the Sheet replaced it.</li>
-            <li>December 11 to 14 entries were copied into the Sheet, marked as backfill.</li>
-            <li>App opens before about noon on December 11 were never captured.</li>
+            <li>Takes time, app, sleep, signals and spend entries. Signals and spend rows have ids, so a re-send replaces instead of doubling.</li>
+            <li>Statement rows are matched to e-invoices as they arrive.</li>
+            <li>Also answers one question for Log Evening: which evening stretches no calendar covers. That part reads calendars and writes nothing.</li>
+            <li>Nobody can read your data through it.</li>
+          </ul>
+          <dl class="kv"><dt>Lives in</dt><dd>the LifeLog Sheet</dd><dt>Kept private</dt><dd>its address and token stay out of the public repo</dd></dl>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Calendar sync</span><span class="tag">Live</span><span class="s">Every hour, turns signals into calendar blocks.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Garmin nights become blocks on the Sleep calendar.</li>
+            <li>Leave home to arrive work, and leave work to arrive home, become blocks on the Commute calendar.</li>
+            <li>Evening tags from Log Evening go on the bucket you picked.</li>
+            <li>It only changes events it made, in the last 14 days. Your own events are never touched.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Money script</span><span class="tag">Live</span><span class="s">Every day at about 7 AM, copies any new statement PDF from Gmail to Drive.</span></summary>
+        <div class="body"><ul>
+          <li>It can only see the files it made in Drive.</li>
+          <li>The same script holds the top-up mail importer.</li>
+        </ul></div>
+      </details>
+      <details class="live">
+        <summary><span class="t">Garmin puller</span><span class="tag">Live</span><span class="s">On the Mac, daily at 9:20 AM.</span></summary>
+        <div class="body"><p>Signs in with details kept in the Mac's Keychain and sends recent nights to the signals tab.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Statement run</span><span class="tag">Needs one step</span><span class="s">On the Mac, daily at 9:40 AM: reads new statements and sends the rows.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Reads amounts and dates from the PDF's text, and shop names and transfer memos by OCR in Traditional Chinese.</li>
+            <li>Sorts banking lines into purchase, refund, income, investment and transfer.</li>
+            <li>A card purchase with a same-day e-invoice of the same amount is counted once, through the e-invoice, which has the items.</li>
+            <li>Waiting on Google Drive for desktop on the Mac, so new statements reach it. The backfill already ran.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="live">
+        <summary><span class="t">E-invoice cleaner and spend builder</span><span class="tag">Live</span><span class="s">Python on the Mac: cleans each export and tags every receipt.</span></summary>
+        <div class="body">
+          <ul>
+            <li>Checks that each invoice's line items add up to its total, and drops junk lines.</li>
+            <li>Tags each receipt with a bucket (food, essentials, fun, learning, other), meal, time of day, weekday or weekend, and the calendar block it fell in.</li>
+            <li>Run by hand after each export.</li>
           </ul>
         </div>
       </details>
     </div>
   </section>
 
-  <div class="flowto"><span>One row per entry</span></div>
+  <div class="flowto"><span>One row or block per entry</span></div>
 
   <section id="store">
-    <div class="head"><h2>Where it's stored</h2><span class="small mute">Google Drive</span></div>
-    <p class="why">One Google Sheet in your LifeLog folder holds everything, one tab per kind of log.</p>
+    <div class="head"><h2>Where it's stored</h2><span class="small mute">Google Sheet, Calendar, Drive</span></div>
+    <p class="why">One Sheet for rows, your calendars for time, and Drive for the raw files.</p>
     <div class="boxes">
       <details class="live">
-        <summary><span class="t">time tab</span><span class="tag">Live</span><span class="s">Every Log Event entry: leave, arrive and one-off events.</span></summary>
+        <summary><span class="t">time and app tabs</span><span class="tag">Live</span><span class="s">Every Log Event entry, location ping and app open.</span></summary>
+        <div class="body"><dl class="kv"><dt>Columns</dt><dd>received, logged at, event or app, note or action, source, extra</dd><dt>Time zone</dt><dd>Taipei</dd></dl></div>
+      </details>
+      <details class="live">
+        <summary><span class="t">signals tab</span><span class="tag">Live</span><span class="s">Raw time signals: Garmin nights, location pings and evening tags.</span></summary>
+        <div class="body"><dl class="kv"><dt>Columns</dt><dd>id, start, end, type, value, source, received, extra</dd><dt>Note</dt><dd>a ping is one moment, so it has no end</dd></dl></div>
+      </details>
+      <details class="live">
+        <summary><span class="t">sleep tab</span><span class="tag">Live</span><span class="s">One row per night from the Garmin export.</span></summary>
+        <div class="body"><dl class="kv"><dt>Columns</dt><dd>night, bedtime, wake time, hours asleep and in bed, deep, light, REM, awake, score</dd></dl></div>
+      </details>
+      <details class="live">
+        <summary><span class="t">spend and spend_items tabs</span><span class="tag">Live</span><span class="s">Every receipt and statement line, plus each receipt's items.</span></summary>
         <div class="body">
-          <dl class="kv"><dt>Columns</dt><dd>received, logged at, event, note, source, extra</dd><dt>Time zone</dt><dd>Taipei</dd></dl>
+          <ul>
+            <li>One switch, counted, decides what goes into totals. Transfers never count, and investments show on their own.</li>
+            <li>No account or card numbers are kept, only plain labels.</li>
+          </ul>
         </div>
       </details>
       <details class="live">
-        <summary><span class="t">app tab</span><span class="tag">Live</span><span class="s">Every app open from Log App.</span></summary>
-        <div class="body">
-          <dl class="kv"><dt>Columns</dt><dd>received, logged at, app, action, source, extra</dd></dl>
-        </div>
+        <summary><span class="t">Eight calendars</span><span class="tag">Live</span><span class="s">The six buckets, plus Sleep and Commute, which the sync fills.</span></summary>
+        <div class="body"><p>Your family calendar, the main calendar and Taiwan holidays aren't counted.</p></div>
       </details>
-      <details class="plan">
-        <summary><span class="t">plan tab</span><span class="tag">Planned</span><span class="s">Calendar events, one row per planned block.</span></summary>
-        <div class="body"><p>Filled by the Apple Calendar Shortcut. Sits next to the time tab so plan and actual line up by day.</p></div>
-      </details>
-      <details class="plan">
-        <summary><span class="t">money tab</span><span class="tag">Planned</span><span class="s">Spending, imported from statements rather than sent from the phone.</span></summary>
-        <div class="body"><p>Kept apart from the time logs. See the Money section below for where it comes from.</p></div>
+      <details class="live">
+        <summary><span class="t">LifeLog Drive folder</span><span class="tag">Live</span><span class="s">Raw and cleaned money files.</span></summary>
+        <div class="body"><dl class="kv"><dt>money-inbox</dt><dd>e-invoice exports as they came</dd><dt>money-clean</dt><dd>cleaned invoices and line items</dd><dt>statements</dt><dd>bank e-statement PDFs</dd></dl></div>
       </details>
     </div>
   </section>
@@ -240,54 +328,54 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
 
   <section id="see">
     <div class="head"><h2>Where you see it</h2><span class="small mute">claude.ai</span></div>
-    <p class="why">Two ways in, both reading the same Sheet.</p>
+    <p class="why">Two ways in, both reading the same Sheet and calendars.</p>
     <div class="boxes">
       <details class="live">
-        <summary><span class="t">LifeLog dashboard</span><span class="tag">Live</span><span class="s">Your private page with the Time and Apps views.</span></summary>
+        <summary><span class="t">LifeLog dashboard</span><span class="tag">Live</span><span class="s">Your private page, sorted with a Section menu: Time, Sleep and Money.</span></summary>
         <div class="body">
-          <ul>
-            <li>Reads the Sheet live through your Google Sheets connection, so new rows show after a refresh.</li>
-            <li>Has work and commute bars, logs per day, hours by event and recent entries.</li>
-            <li>Opens on your phone or the Mac at the same link.</li>
+          <dl class="kv"><dt>Time</dt><dd>Time (work time, work and commute, hour by hour), Week (hours per bucket, this week against last), Apps</dd><dt>Sleep</dt><dd>nights from the sleep tab, with missed nights shown as gaps</dd><dt>Money</dt><dd>Spending (buckets, meals, time of day, calendar block, rolling 7 days), Ideal (monthly targets by week and month), Subscriptions</dd></dl>
+          <ul style="margin-top:10px">
+            <li>A time-frame slider at the top, from 7 days to all, drives the charts.</li>
+            <li>Reads the Sheet and the six bucket calendars through your Google connections, so new data shows after a refresh.</li>
           </ul>
         </div>
       </details>
       <details class="live">
-        <summary><span class="t">Me, in this channel</span><span class="tag">Live</span><span class="s">I read the Sheet to answer questions and check the data.</span></summary>
-        <div class="body">
-          <ul>
-            <li>Ask things like "how long were my commutes this week" from your phone.</li>
-            <li>Later, the weekly time buckets and spend by category land here too.</li>
-          </ul>
-        </div>
+        <summary><span class="t">Me, in this channel</span><span class="tag">Live</span><span class="s">I read the same data to answer questions and check it.</span></summary>
+        <div class="body"><p>Ask things like "how long were my commutes this week" from your phone.</p></div>
       </details>
     </div>
   </section>
 
   <div class="gap"></div>
 
-  <section id="money">
-    <div class="head"><h2>Money</h2><span class="small mute">A second way in, no manual input</span></div>
-    <p class="why">Most everyday payments go through a mobile wallet, so spending comes from records you already have, not from logging each purchase.</p>
+  <section id="gaps">
+    <div class="head"><h2>Still missing</h2><span class="small mute">Not connected yet</span></div>
+    <p class="why">Places where data exists but doesn't reach the page yet.</p>
     <div class="boxes">
       <details class="plan">
-        <summary><span class="t">載具 e-invoices</span><span class="tag">Planned</span><span class="s">Every purchase tied to your phone barcode, from the Ministry of Finance platform.</span></summary>
-        <div class="body">
-          <ul>
-            <li>Shows what you bought and where, usually within about 48 hours.</li>
-            <li>Exported and imported into the money tab.</li>
-          </ul>
-        </div>
+        <summary><span class="t">Week page not opened yet</span><span class="tag">Needs you</span><span class="s">Its totals match the raw calendar for Dec 14 to 27, but it only checks its own drawing once it's open.</span></summary>
+        <div class="body"><p>Open LifeLog, then Time, then Week, once.</p></div>
       </details>
       <details class="plan">
-        <summary><span class="t">Bank and card statements</span><span class="tag">Planned</span><span class="s">Shows how you paid, matched to e-invoices by date and amount.</span></summary>
-        <div class="body">
-          <ul>
-            <li>A purchase found in both is counted once.</li>
-            <li>LINE Pay Money top-ups count as transfers, not spending, so nothing is counted twice.</li>
-            <li>Cash may stay a rough estimate.</li>
-          </ul>
-        </div>
+        <summary><span class="t">Sleep and Commute on the Week page</span><span class="tag">Planned</span><span class="s">The sync fills both calendars, but the Week page reads only the six buckets.</span></summary>
+        <div class="body"><p>Next build step after the Week page is checked.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Sleep page stops at the export</span><span class="tag">Planned</span><span class="s">Daily Garmin nights reach the signals tab and Sleep calendar, not the Sleep page.</span></summary>
+        <div class="body"><p>The Sleep page reads only the sleep tab, which was filled from the Dec 18 export.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Spending's calendar blocks</span><span class="tag">Planned</span><span class="s">Receipts are tagged from a calendar copy that ends Dec 18.</span></summary>
+        <div class="body"><p>Later receipts get a blank calendar block until the builder reads the live calendars.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Payment method</span><span class="tag">Planned</span><span class="s">Still blank on most receipts.</span></summary>
+        <div class="body"><p>Matching links a card purchase to its e-invoice, but the receipt's payment column isn't filled from that yet. LINE Pay and cash are only known through top-ups and ATM lines.</p></div>
+      </details>
+      <details class="plan">
+        <summary><span class="t">Income and savings summary</span><span class="tag">Planned</span><span class="s">One row a month: income, spending, invested, saved and the five buckets.</span></summary>
+        <div class="body"><p>Statement lines are already sorted into income and investment, so the data is there. The summary table isn't built.</p></div>
       </details>
     </div>
     <div class="nogo">
@@ -295,6 +383,8 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
       <ul>
         <li>A LINE bot reading LINE Pay. Its tools are only for merchants.</li>
         <li>The iPhone reading LINE or LINE Pay notifications. iOS doesn't allow it.</li>
+        <li>The Ministry of Finance e-invoice API. It's only issued to businesses and organizations.</li>
+        <li>Scraping the e-invoice website. It sits behind a bot check.</li>
       </ul>
     </div>
   </section>
@@ -306,11 +396,11 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
     <p class="why">The code lives apart from your data, so the repo can be public as a portfolio piece.</p>
     <div class="boxes">
       <details class="live">
-        <summary><span class="t">lifelogger repo</span><span class="tag">Live</span><span class="s">Owlareyou/lifelogger holds the script, Shortcut notes and dashboard code.</span></summary>
+        <summary><span class="t">lifelogger repo</span><span class="tag">Live</span><span class="s">Owlareyou/lifelogger holds the scripts, Shortcut steps, dashboard code and this page.</span></summary>
         <div class="body">
           <ul>
-            <li>Every night at 9:43 PM a routine copies any changes into one open pull request for you to merge.</li>
-            <li>No data, Sheet IDs, addresses or tokens ever go in.</li>
+            <li>Each build step is its own commit, worked through a progress list.</li>
+            <li>No data, Sheet IDs, addresses or tokens ever go in. The repo's dashboard copy uses example figures.</li>
           </ul>
         </div>
       </details>
@@ -324,9 +414,11 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
   <section id="next" style="margin-top:36px">
     <h2>Coming up</h2>
     <div class="road"><ol>
-      <li><span class="when">Dec 18</span><span>Review the first week of time data.</span></li>
-      <li><span class="when">Next</span><span>Build Day Check-in and the calendar Shortcut.</span></li>
-      <li><span class="when">By Dec 31</span><span>A weekly view of time buckets and spend by category.</span></li>
+      <li><span class="when now">On the iPhone</span><span>Build Log Evening and its 11:30 PM automation, then tag one real gap.</span></li>
+      <li><span class="when now">On the Mac</span><span>Install Google Drive for desktop so new statements load by themselves.</span></li>
+      <li><span class="when">Next</span><span>Sleep and Commute on the Week page, daily nights on the Sleep page, live calendars for Spending.</span></li>
+      <li><span class="when">Later</span><span>The monthly income and savings summary.</span></li>
+      <li><span class="when">By Dec 31</span><span>LifeLog running on real data for the 2027 baseline.</span></li>
     </ol></div>
   </section>
 
@@ -341,6 +433,16 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
     boxes.forEach(d => d.classList.toggle('hide', f !== 'all' && !d.classList.contains(f)));
   };
   chips.forEach(c => c.addEventListener('click', () => setF(c.dataset.f)));
+  const names = {live: 'live', plan: 'not yet', hold: 'on hold', off: 'retired'};
+  document.querySelectorAll('.map a').forEach(a => {
+    const sec = document.querySelector(a.getAttribute('href'));
+    const box = a.querySelector('.pills');
+    if (!sec || !box) return;
+    box.innerHTML = Object.keys(names).map(k => {
+      const n = sec.querySelectorAll('details.' + k).length;
+      return n ? `<span class="pill ${k}">${n} ${names[k]}</span>` : '';
+    }).join('');
+  });
 }
 </script>
 </body>

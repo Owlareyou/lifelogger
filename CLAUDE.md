@@ -10,7 +10,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 ## How to run and test
 - Run (static pages): `python3 -m http.server 8000`, then open `localhost:8000` (`index.html`, GitHub Pages placeholder) and `localhost:8000/flow/` (data-flow map / roadmap).
 - Run (scripts): `python3 -I money/clean_einvoice.py <inbox_dir> <out_dir> [extra_rules.csv]`; `python3 -I sleep/garmin_export_to_rows.py <export.zip or folder> [out.csv]`; `python3 -I money/build/build_spend.py`. Inputs and outputs are personal data: keep them outside the repo.
-- Apps Script: paste into the script editor and run `testPost` / `testSleep` (intake) or `previewCtbcTopups` (money, writes nothing). Redeploy via Manage deployments > edit > New version so the URL stays the same. Deploying is done by the owner, not from here.
+- Apps Script: clasp working folders live outside the repo in `~/Library/Application Support/LifeLog/clasp/<project>/` (apps-script = the Sheet-bound web app, money, calendar-sync); copy `Code.gs` + `appsscript.json` there and `clasp push --force`. Redeploy the web app in place so the URL stays the same: `clasp deploy -i <the existing versioned deployment id> -d "<note>"` (find it with `clasp list-deployments`); roll back by deploying the previous version to the same id. Test functions: `testPost` / `testSleep` (intake), `previewCtbcTopups` (money, writes nothing).
 - Check: `python3 -m py_compile` on changed `.py` files; `node --check` on changed dashboard `.js` files; static pages load with no console errors. Dashboard changes can only be fully checked in the claude.ai dashboard, so say so instead of claiming it works.
 ## Layout
 - `index.html`: GitHub Pages placeholder.
@@ -23,11 +23,10 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - `flow/index.html`: one-page data-flow map, doubles as the roadmap.
 - `docs/`: `status.md` (where things stand), `config.md` (where secrets live), `plan-2026-07.md` (original plan).
 ## Rules
-- Work from PROGRESS.md. Keep going through the items in order; stop only at a real problem or at something only Jing can give or decide.
+- Work from PROGRESS.md. Keep going through the items in order without asking: installs, new dependencies, deleting files, creating Apps Script projects, clasp push, redeploying the web app in place, and git push are all pre-approved by Jing (2026-12-27). Stop only for what physically needs Jing (a Google sign-in or Allow screen, the iPhone, a password or code) or a real design decision; list those up front, then keep going with everything else.
 - Check each item against its "done when" yourself, against the source data (e.g. computed hours vs the raw calendar events), instead of asking Jing for numbers.
 - Commit after each item: "item <n>: <title>".
-- Don't touch: secrets and data. This repo is public. Never write the Apps Script web app URL (`https://script.google.com/macros/s/.../exec`), the deployment ID, `LOG_TOKEN`, the Sheet ID, or any logged data (time, app, sleep, money amounts, statements, CSV exports, `money/build/calendar_blocks.json`) into it; use the placeholders in `docs/config.md` (`<WEB_APP_URL>`, `<LOG_TOKEN>`, `YOUR_SHEET_ID`). Don't commit `.env*`, `config.local.*`, `.clasp*.json`, `*.csv` (except `money/category_rules.csv`) or `data/`. Don't change `.gitignore` rules that block these. Don't redeploy the web app or change its access settings.
+- Don't touch: secrets and data. This repo is public. Never write the Apps Script web app URL (`https://script.google.com/macros/s/.../exec`), the deployment ID, `LOG_TOKEN`, the Sheet ID, or any logged data (time, app, sleep, money amounts, statements, CSV exports, `money/build/calendar_blocks.json`) into it; use the placeholders in `docs/config.md` (`<WEB_APP_URL>`, `<LOG_TOKEN>`, `YOUR_SHEET_ID`). Don't commit `.env*`, `config.local.*`, `.clasp*.json`, `*.csv` (except `money/category_rules.csv`) or `data/`. Don't change `.gitignore` rules that block these. Before every git push, scan the commits being pushed for these values (Sheet ID, account digits, amounts, memos, shop names, tokens, statement data).
 - The live dashboard is a private claude.ai Data artifact ("LifeLog"); its files and data sources live in its store, not here. It holds the real calendar ids and money figures; this repo's copy uses placeholders and example figures. Change both, each in place.
-- Ask before adding a dependency or deleting files.
 # Compact instructions
 Keep the current item, files changed and test results.

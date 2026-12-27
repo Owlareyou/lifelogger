@@ -160,6 +160,17 @@
         </table>
       </div>
     </div>
+
+    <div class="ll-card" id="week-other" data-embeddable>
+      <h3 class="ll-h3">Sleep and commute</h3>
+      <p class="ll-sub">From the Sleep and Commute calendars, which LifeLog fills from Garmin and your arrive/leave pings. Kept out of the bucket totals above. A night past midnight is split at midnight; a commute is drawn for at most an hour.</p>
+      <div class="ll-tablewrap">
+        <table class="ll-table" data-source="cal_week_other" data-row-key="kind">
+          <thead><tr><th data-field="kind">Calendar</th><th class="ll-r" data-field="this_week">This week</th><th class="ll-r" data-field="last_week">Last week</th><th class="ll-r" data-field="diff">Change</th><th class="ll-r" data-field="per_day">Per day this week</th></tr></thead>
+          <tbody data-draw="wkOtherRows"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section id="money" role="tabpanel" aria-labelledby="ll-tab-money" hidden>

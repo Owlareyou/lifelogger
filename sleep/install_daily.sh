@@ -16,7 +16,7 @@ cat > "$PLIST" <<PL
 <plist version="1.0"><dict>
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array>
-    <string>$PY</string><string>$DIR/sleep/garmin_pull.py</string><string>--days</string><string>3</string><string>--send</string>
+    <string>$PY</string><string>$DIR/sleep/garmin_pull.py</string><string>--days</string><string>7</string><string>--send</string>
   </array>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>20</integer></dict>
   <key>StandardOutPath</key><string>$LOG</string>

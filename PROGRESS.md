@@ -11,18 +11,17 @@ Evening gaps logger (calendar is the source of truth; ask only about uncovered e
 25. (steps written, see Blocked) Nightly automation at 23:30 runs Log Evening, plus a Home Screen button; run before 06:00 it checks the evening before | files: shortcuts/README.md | done when: the automation fires once and asks only about gaps
 8. Phone test (now covered by 24-25)
 
-Garmin sleep puller (Python), into the shared `signals` tab
-13. Add the `signals` tab to the existing LifeLog Sheet (one new log type in `apps-script/Code.gs` TABS) and send the rows there | files: sleep/ puller script, apps-script/Code.gs | done when: rows land in `signals`, re-running doesn't double them (Jing redeploys the web app)
-14. Run it daily (`sh sleep/install_daily.sh`, a LaunchAgent at 09:20; installer written, install after item 13 works) | files: sleep/install_daily.sh | done when: a new night appears without a manual run
 
 Signals into the calendar
 15. Geofence pings into `signals` (steps written in shortcuts/README.md; the web app already accepts them once redeployed): the arrive/leave automations send source = geofence, type = arrive_home / leave_home / arrive_work / leave_work, start = the moment, end blank | files: shortcuts/README.md, apps-script/Code.gs | done when: a test ping lands in `signals` (Jing changes the automations on the phone)
-16. (code written and tested, see Blocked) Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
+16. (live, hourly; see Blocked for what is left) Turn `signals` rows into Google Calendar blocks (sleep spans; commute from leave_home to arrive_work and leave_work to arrive_home), without making duplicates on re-runs | files: new script (location decided with the item) | done when: last week's sleep and commutes show as calendar blocks and the Week page counts them (Jing picks which calendar each block goes on)
 
 Money phase (after phase one): monthly CTBC bank statement, automated
 20. (code written and tested, see Blocked) Run it monthly by itself: an Apps Script timer saves each new statement PDF to a Drive folder synced to the Mac; a monthly LaunchAgent reads it, matches against e-invoices and posts the rows straight into `spend` through the web app (new `spend` log type, Jing redeploys) | files: money/ (Apps Script saver, Mac runner), apps-script/Code.gs | done when: the next statement lands in `spend` with no manual step
 Notes: LINE Pay purchases show on the statement only as top-ups, so item detail still comes from the e-invoice (發票存摺) export. Statement contents, account numbers and amounts never go in this repo.
 ## Done
+- 2026-12-27 items 13-14: Garmin puller live. Daily LaunchAgent at 09:20 now checks the last 7 nights (was 3): the watch does not always sync to Garmin Connect before 09:20, and a re-sent night replaces its row, so the wider window only catches late syncs.
+- 2026-12-27 item 16 (mostly): calendar sync live and hourly. Sleep and Commute blocks for 12-14 to 12-25 checked on the calendars: one block per night / trip, no duplicates, own events untouched. Sleep blocks were added by the hourly run after the Garmin send, so the timer works.
 - 2026-12-27 item 23: web app log "gaps" live (version 4, same deployment and URL; calendar.readonly approved by Jing). Real calls for four past evenings matched the calendars checked by hand (short holes skipped, fully covered evening returned no gaps).
 - 2026-12-27 item 22: gap finder `apps-script/Gaps.gs` (eveningGaps_, pure) + `node apps-script/gaps.test.js`, 9 checks pass (no events, full cover, overlaps, under 30 min, tag not on calendar yet, clipped to now, after-midnight catch-up, iOS time formats).
 - Item 15: geofence pings live 2026-12-27. The shared Log Event Shortcut sends a second POST (log signals, start = its formatted date, type = Shortcut Input, source geofence); the test arrive_home ping landed in `signals`, and calendar-sync's `when_` parses its "yyyy/MM/dd, h:mm:ss AM" start correctly (12 AM -> 00). Commute blocks need the work automations to pass exactly leave_home / arrive_work / leave_work / arrive_home.
@@ -83,6 +82,7 @@ Notes: LINE Pay purchases show on the statement only as top-ups, so item detail 
 - New consent screens tick nothing by default: setup functions start with `ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL)` and Jing ticks Select all.
 
 ## Blocked
+- Item 16 (2026-12-27), two questions for Jing: (1) commutes with a stop on the way run long (leave -> arrive spans of 2.5-4 h on three days); cap a commute block at 90 min and leave the rest as an evening gap? (2) should Sleep and Commute be counted on the Week page, or only the six bucket calendars?
 - Items 24-25 (2026-12-27): Shortcut steps written in shortcuts/README.md ("Log Evening (asks only about calendar gaps)"). Left: Jing builds the Shortcut and the 23:30 automation on the iPhone, then tags one real gap; check it becomes a block on its bucket calendar.
 - Item 20 (monthly run): DONE 2026-12-26, see Done. Left: Jing installs Google Drive for desktop so new statements reach the Mac (until then the daily job logs "No synced folder" and sends nothing).
 - Item 16 (calendar blocks), 2026-12-26: project "LifeLog calendar sync" created and pushed (same clasp layout); Jing runs `setupAll` once instead of setting SHEET_ID by hand. Earlier note: converter written and tested (calendar-sync/). Needs Jing to turn on the Apps Script API (https://script.google.com/home/usersettings); then `clasp create` + `clasp push` from calendar-sync/, Jing sets SHEET_ID and runs setup() once (creates the Sleep and Commute calendars). After that: add the Sleep and Commute calendars to the Week page.

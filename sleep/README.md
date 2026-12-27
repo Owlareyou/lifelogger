@@ -62,7 +62,7 @@ tab (one row per night, id `garmin:sleep:<night>`, so re-runs replace).
 ```
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r sleep/requirements.txt
 .venv/bin/python sleep/garmin_pull.py --days 3          # dry run, sends nothing
-.venv/bin/python sleep/garmin_pull.py --days 3 --send   # send to the web app
+.venv/bin/python sleep/garmin_pull.py --days 7 --send   # send to the web app (the daily job uses 7, so late watch syncs are still caught)
 ```
 The Garmin email and password, the web app URL and LOG_TOKEN come from the
 macOS Keychain (see the script's header). Nothing secret is in this repo.

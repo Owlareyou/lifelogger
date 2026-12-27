@@ -37,6 +37,14 @@ Reply: `{"ok": true, "log": "time"}` or `{"ok": false, "error": "..."}`.
 Apps Script can't set HTTP error codes, so failures still return 200; check
 `ok`.
 
+Evening gaps (`Gaps.gs`, reads calendars, writes nothing): `{"token": "<LOG_TOKEN>",
+"log": "gaps", "day": "2026-12-26"}` (day optional: now minus 6 h, Taipei) replies
+`{"ok": true, "day": ..., "gaps": [{"start", "end", "label", "minutes"}]}`, the
+18:00-24:00 stretches of 30 min or more that no event on Work, Learning, Fun,
+Social, Self care, Appointment or Commute and no `evening_tag` covers. Needs the
+`calendar.readonly` scope in `appsscript.json`; `testGaps` in the editor runs it.
+Test: `node apps-script/gaps.test.js`.
+
 ## Deploy (one time, on a computer)
 1. Open the LifeLog Sheet > Extensions > Apps Script.
 2. Paste `Code.gs`. Copy `appsscript.json` too (Project Settings > show the

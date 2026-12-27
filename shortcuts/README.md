@@ -33,29 +33,41 @@ both, so this is a later cleanup, not a blocker.
 The CSV step comes first so that if the network call fails, the entry is
 already saved.
 
-## Log Evening (two taps: block, then bucket)
-Tags an evening block with one of the six bucket calendars. Each tap lands as one
-row in the `signals` tab; tagging the same block again replaces the bucket.
+## Log Evening (asks only about calendar gaps)
+The calendar is the source of truth. The Shortcut asks the web app which evening
+stretches (18:00-24:00, 30 min or more) no bucket or Commute event covers yet, then
+asks one bucket per gap. Each answer lands as one `evening_tag` row in `signals`,
+with the gap's exact start and end; calendar sync draws it within the hour.
+Run after midnight (before 06:00), it checks the evening before.
 
-1. **Choose from Menu**, prompt "Which block?", items `18-20`, `20-22`, `22-24`.
-   In each branch add **Text** with the start and end hours: `18:00:00` / `20:00:00`,
-   `20:00:00` / `22:00:00`, `22:00:00` / `24` (the last is handled in step 4).
-   Set variables `StartTime` and `EndTime`.
-2. **Choose from List** with the list `Work`, `Learning`, `Fun`, `Social`,
-   `Self care`, `Appointment`, prompt "Bucket?". Set variable `Bucket`.
-3. **Date**: Current Date. **If** the hour (Format Date, custom `H`) is less than 6,
-   **Adjust Date** subtract 1 day, so tagging last night after midnight still lands
-   on the right evening. **Format Date** custom `yyyy-MM-dd`, variable `Day`.
-4. Start text: `Day`T`StartTime`+08:00. End text: `Day`T`EndTime`+08:00, except
-   for `22-24`: Adjust `Day` add 1 day, format `yyyy-MM-dd`, then `<that>T00:00:00+08:00`.
-5. **Get Contents of URL**: URL `<WEB_APP_URL>`, Method POST, Request Body JSON:
-   `token` = `<LOG_TOKEN>`, `log` = `signals`, `start`, `end`, `type` = `evening_tag`,
-   `value` = `Bucket`, `source` = `shortcut`.
-6. **Get Dictionary Value** `ok`. **If** true, **Show Notification** "Saved:
-   [block] [Bucket]", otherwise "Didn't save".
-7. Add it to the Home Screen. The two taps are the menu and the list.
+1. **Text**: `Work`, `Learning`, `Fun`, `Social`, `Self care`, `Appointment`, `Skip`,
+   one per line. **Split Text** by New Lines. Set variable `Buckets`.
+2. **Get Contents of URL**: URL `<WEB_APP_URL>`, Method POST, Request Body JSON:
+   `token` = `<LOG_TOKEN>`, `log` = `gaps`.
+3. **Get Dictionary Value** `gaps` from Contents of URL. Set variable `Gaps`.
+4. **Count** Items in `Gaps`. **If** Count is `0`: **Show Notification**
+   "Evening's covered", then **Stop This Shortcut**. **End If**.
+5. **Repeat with Each** item in `Gaps`:
+   - **Get Dictionary Value** `label` from Repeat Item (e.g. `22:00-24:00`).
+   - **Choose from List** `Buckets`, prompt = that `label`.
+   - **If** Chosen Item is not `Skip`:
+     **Get Contents of URL**: URL `<WEB_APP_URL>`, Method POST, Request Body JSON:
+     `token` = `<LOG_TOKEN>`, `log` = `signals`, `type` = `evening_tag`,
+     `start` = Repeat Item's `start`, `end` = Repeat Item's `end` (pick them with
+     **Get Dictionary Value**), `value` = Chosen Item, `source` = `shortcut`.
+   - **End If**. **End Repeat**.
+6. **Show Notification** "Evening logged".
+7. Add it to the Home Screen (the button).
 
-Needs the web app redeployed with the `signals` log first (apps-script/README.md).
+Nightly: **Automation** tab > **+** > **Time of Day** 23:30, Daily, **Run
+Immediately**, action **Run Shortcut** > Log Evening. iOS shows a notification; tap
+it to answer. Missed it? Tap the Home Screen button before 06:00 and it asks
+about the evening that just ended.
+
+Request and reply: `{token, log: "gaps", day?: "yyyy-MM-dd"}` returns
+`{ok, day, gaps: [{start, end, label, minutes}]}`; midnight is written
+`<day>T24:00:00+08:00`. Logic and tests: `apps-script/Gaps.gs`,
+`node apps-script/gaps.test.js`.
 
 ## Geofence automations into `signals`
 Each arrive/leave automation (home and office) gets a second **Get Contents of

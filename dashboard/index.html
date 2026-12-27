@@ -24,7 +24,7 @@
     </select>
   </div>
   <div class="ll-tabs" id="ll-subtabs" role="tablist" aria-label="Pages in this section">
-    <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" data-group="time" aria-controls="time" aria-selected="true">Time</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" data-group="time" aria-controls="time" aria-selected="true">Raw pings</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-apps" data-tab="apps" data-group="time" aria-controls="apps" aria-selected="false">Apps</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-week" data-tab="week" data-group="time" aria-controls="week" aria-selected="false">Week</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-money" data-tab="money" data-group="money" aria-controls="money" aria-selected="false" hidden>Spending</button>
@@ -34,7 +34,8 @@
   </div>
 
   <section id="time" role="tabpanel" aria-labelledby="ll-tab-time">
-    <h2 class="ll-h2">Time</h2>
+    <h2 class="ll-h2">Raw pings</h2>
+    <p class="ll-sub">The leave and arrive pings and Log Event entries your phone sends to the Sheet, as they came. The Week page, built from your calendars, is the real record of where your time went.</p>
     <div class="ll-tiles" id="time-tiles" data-embeddable>
       <div class="ll-card ll-tile"><p class="ll-tile-label">Logs today</p><p class="ll-num dash-skeleton" data-draw="tToday" data-source="time_summary" data-field="entries_today" data-row="0">—</p></div>
       <div class="ll-card ll-tile"><p class="ll-tile-label">Logs in time frame</p><p class="ll-num dash-skeleton" data-draw="t7" data-source="time_summary" data-field="entries_range" data-row="0">—</p></div>
@@ -151,7 +152,7 @@
 
     <div class="ll-card" id="week-buckets" data-embeddable>
       <h3 class="ll-h3">This week against last week, by bucket</h3>
-      <p class="ll-sub">Bar: hours on that calendar from Monday to Sunday this week. Line: last week. Events that overlap on one calendar count once; an hour on two calendars counts on both. All-day events add no hours. The Work calendar holds overtime only, so office hours are on the Time page instead.</p>
+      <p class="ll-sub">Bar: hours on that calendar from Monday to Sunday this week. Line: last week. Events that overlap on one calendar count once; an hour on two calendars counts on both. All-day events add no hours. The Work calendar holds overtime only, so office hours are on the Raw pings page instead.</p>
       <div class="ll-chart ll-hbars dash-skeleton" data-draw="wkBars" data-source="cal_week" style="min-height:170px"></div>
       <div class="ll-tablewrap">
         <table class="ll-table" data-source="cal_week" data-row-key="bucket">
@@ -380,7 +381,7 @@
   </section>
   <section id="sleep" role="tabpanel" aria-labelledby="ll-tab-sleep" hidden>
     <h2 class="ll-h2">Sleep</h2>
-    <p class="ll-sub">From your Garmin, one row per night in the Sheet’s sleep tab, where the night is the date you woke up. The time frame ends today: <b class="dash-skeleton" data-draw="spSpan" data-source="sleep_insight" data-field="span" data-row="0">—</b>. Only recorded nights count. Nights the watch missed are shown as gaps and never estimated. Nights under 3 or over 12 hours, or with a wake-up between 3 PM and 3 AM (usually a nap or a misread), are left out as likely watch errors.</p>
+    <p class="ll-sub">From your Garmin, one row per night on your Sleep calendar (filled daily from Garmin), with older nights from the Sheet’s sleep tab; the night is the date you woke up. The calendar has no score or stages, so those come only from older nights. The time frame ends today: <b class="dash-skeleton" data-draw="spSpan" data-source="sleep_insight" data-field="span" data-row="0">—</b>. Only recorded nights count. Nights the watch missed are shown as gaps and never estimated. Nights under 3 or over 12 hours, or with a wake-up between 3 PM and 3 AM (usually a nap or a misread), are left out as likely watch errors.</p>
 
     <div class="ll-card" id="sleep-tiles" data-embeddable>
       <div class="ll-tiles ll-tiles4">

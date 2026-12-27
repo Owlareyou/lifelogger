@@ -247,5 +247,26 @@
         }
       }
     }
+  },
+  "sleep_cal": {
+    "title": "Sleep calendar, all nights",
+    "description": "Every block on the Sleep calendar from Dec 1 2026 to the end of next week: the nights the Sleep page shows.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_SLEEP_CALENDAR_ID",
+        "startTime": "2026-12-01T00:00:00",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
   }
 }

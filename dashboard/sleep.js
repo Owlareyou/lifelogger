@@ -1,5 +1,8 @@
 // LifeLog dashboard: sleep.js. Sleep: sleep loader, the sleep card on the Time page, and the Sleep page.
 // Each file runs in its own scope; names other files use are put on window at the end.
+// Since Dec 27: nights come from the Sleep calendar (blocks LifeLog calendar sync makes from every
+// Garmin night the daily puller sends), read by sleep_cal. The Sheet's old sleep tab, which stops at
+// Dec 18, only fills nights the calendar doesn't have (the history). Everything below reads sleep_all.
 // ---- Sleep on the Time tab (added Dec 18) ----
 dash.loader('sleep', { description: 'Turns the sleep tab into nights: night is the date you woke up; bedtime and wake time keep their own time zone offset (US Pacific before Apr 4 2026, Taipei after). Nights under 3 or over 12 hours asleep are marked as likely watch errors.', fn: ({answer}) => {
   if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
@@ -29,8 +32,48 @@ dash.loader('sleep', { description: 'Turns the sleep tab into nights: night is t
   return { columns: ['night', 'bed_local', 'wake_local', 'asleep_h', 'deep_h', 'rem_h', 'score', 'off', 'source', 'bed_ts', 'wake_ts'], rows };
 } });
 
+// Sleep calendar events -> nights in the same shape as the sleep tab's rows.
+dash.loader('sleep_cal', { description: 'Turns each block on the Sleep calendar into a night: night is the Taipei date you woke up, bedtime and wake time are the block\u2019s start and end in Taipei time, and hours asleep is its length. The calendar has no score or sleep stages. Nights under 3 or over 12 hours are marked as likely watch errors.', fn: async ({ answer, call, args }) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  if (!answer || !Array.isArray(answer.events)) throw new Error('The calendar answer had no events list.');
+  let events = answer.events.slice(), page = answer, pages = 1, truncated = false;
+  while (page && page.nextPageToken) {
+    if (pages >= 10) { truncated = true; break; }
+    page = await call('list_events', Object.assign({}, args, { pageToken: page.nextPageToken }));
+    if (page && page.error) throw new Error(page.error.message || String(page.error));
+    events = events.concat((page && page.events) || []);
+    pages += 1;
+  }
+  const H = 8 * 3600e3, local = (t) => new Date(t + H).toISOString();
+  const rows = [];
+  for (const e of events) {
+    if (!e || e.status === 'cancelled' || !e.start || !e.end || !e.start.dateTime || !e.end.dateTime) continue;
+    const bed = Date.parse(e.start.dateTime), wake = Date.parse(e.end.dateTime);
+    if (isNaN(bed) || isNaN(wake) || !(wake > bed)) continue;
+    const asleep = Math.round((wake - bed) / 36e3) / 100, wh = +local(wake).slice(11, 13), bh = +local(bed).slice(11, 13);
+    rows.push({ night: local(wake).slice(0, 10), bed_ts: bed, wake_ts: wake, bed_local: local(bed).slice(11, 16), wake_local: local(wake).slice(11, 16),
+      asleep_h: asleep, deep_h: null, rem_h: null, score: null, off: asleep < 3 || asleep > 12 || wh < 3 || wh >= 15 || (bh >= 12 && bh < 18), source: 'sleep_calendar' });
+  }
+  rows.sort((x, y) => (x.night < y.night ? -1 : 1));
+  return { columns: ['night', 'bed_local', 'wake_local', 'asleep_h', 'deep_h', 'rem_h', 'score', 'off', 'source', 'bed_ts', 'wake_ts'], rows, truncated };
+} });
+
+dash.calc('sleep_all', {
+  inputs: ['sleep_cal', 'sleep'],
+  title: 'Every night',
+  description: 'One row per night: every night on the Sleep calendar (from the Garmin puller), plus nights from the Sheet\u2019s old sleep tab that the calendar doesn\u2019t have (the history before the calendar started). Where both have a night, the calendar\u2019s is used; if a calendar night has two blocks, the longer one is kept.',
+  fn: (sleep_cal, sleep_tab) => {
+    const by = new Map();
+    (sleep_tab || []).forEach((s) => by.set(s.night, s));
+    const cal = new Map();
+    (sleep_cal || []).forEach((s) => { const o = cal.get(s.night); if (!o || s.asleep_h > o.asleep_h) cal.set(s.night, s); });
+    cal.forEach((s, n) => by.set(n, s));
+    return [...by.values()].sort((x, y) => (x.night < y.night ? -1 : 1));
+  },
+});
+
 dash.calc('sleep_days', {
-  inputs: ['sleep', 'time'],
+  inputs: ['sleep_all', 'time'],
   title: 'Each day, midnight to midnight',
   description: 'For each day in the time frame (at most the latest 30, ending today in Taipei): the night that ended that morning (recorded, looks off, or no data) and the night that started that evening, clipped to the day, plus commute in, work or learning, and commute home from the time log. Minutes from midnight. Nights with no record are never filled in.',
   fn: (sleep, time) => {
@@ -69,7 +112,7 @@ dash.calc('sleep_days', {
 });
 
 dash.calc('sleep_summary', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Sleep summary',
   description: 'Last night (the night that ended this morning, Taipei), the average hours asleep over recorded nights in the chosen time frame with how many of its nights went in, and the average since moving back on Apr 4 2026 with its count. Nights marked looks off (under 3 or over 12 hours) and nights with no record are left out; nothing is estimated.',
   fn: (sleep) => {
@@ -143,7 +186,7 @@ dash.draw('dayClock', (el) => {
     .text((r) => (r.night_state === 'ok' ? r.night_h.toFixed(1) + 'h sleep' : r.night_state === 'off' ? 'looks off' : 'no data'));
 });
 
-document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('sleep'); }));
+document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('sleep_cal'); dash.refresh('sleep'); }));
 // ---- end sleep ----
 
 // ---- Sleep tab (added Dec 18) ----
@@ -162,7 +205,7 @@ const spStats = (rs) => rs.length ? {
 } : { nights: 0 };
 
 dash.calc('sleep_insight', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Sleep in the time frame',
   description: 'Over recorded nights in the chosen time frame (ending today, Taipei): average hours asleep and how many of the frame’s nights were recorded, typical bedtime and wake-up (average clock time, each in the time zone you were in) with how much they vary, average sleep score, and average deep and REM hours. Nights marked as watch errors (under 3 or over 12 hours) are left out.',
   fn: (sleep) => {
@@ -185,7 +228,7 @@ dash.calc('sleep_insight', {
 });
 
 dash.calc('sleep_nights', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Each night in the time frame',
   description: 'One row per day in the chosen time frame: whether the night that ended that morning was recorded, looks off, or has no data, and for recorded nights the bedtime and wake-up as minutes from midnight (negative before midnight) and hours asleep.',
   fn: (sleep) => {
@@ -200,7 +243,7 @@ dash.calc('sleep_nights', {
 });
 
 dash.calc('sleep_by_bedtime', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Sleep by bedtime',
   description: 'Recorded nights in the time frame grouped by when you fell asleep (before 00:30, 00:30 to 01:30, 01:30 to 02:30, after 02:30), with average hours asleep, wake-up and score for each group. Groups with no nights are left out.',
   fn: (sleep) => {
@@ -213,7 +256,7 @@ dash.calc('sleep_by_bedtime', {
 });
 
 dash.calc('sleep_compare', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Weekdays, weekends, US and Taiwan',
   description: 'Weekday mornings (Mon to Fri) and weekend mornings (Sat, Sun) within the time frame, then all recorded nights before Apr 4 2026 (US) and from Apr 4 2026 (Taiwan) regardless of the time frame. Average hours asleep, bedtime, wake-up and score. Watch-error nights left out.',
   fn: (sleep) => {
@@ -228,7 +271,7 @@ dash.calc('sleep_compare', {
 });
 
 dash.calc('sleep_months', {
-  inputs: ['sleep'],
+  inputs: ['sleep_all'],
   title: 'Sleep by month',
   description: 'For each month in the time frame, newest first: recorded nights out of that month’s days inside the time frame, then average hours asleep, bedtime, wake-up, score, deep and REM hours over recorded nights. Watch-error nights are left out and not counted as recorded.',
   fn: (sleep) => {

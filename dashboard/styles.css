@@ -73,3 +73,16 @@
 .ll-stale:empty { display: none; }
 .ll-stale p { margin: 0; }
 .ll-stale p + p { margin-top: 4px; }
+.ll-btn-main { border-color: var(--cds-accent, var(--color-border-line)); font-weight: var(--cds-font-weight-medium); }
+.ll-log-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+.ll-log-range { border: 0; margin: 0; padding: 0; display: flex; gap: 14px; align-items: center; font-size: var(--cds-font-size-caption); }
+.ll-log-range legend { float: left; margin-right: 6px; color: var(--color-fg-muted); padding: 0; }
+.ll-log-card { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin-bottom: var(--cds-gap-md); }
+.ll-log-when { font-size: var(--cds-font-size-body); margin: 0 0 4px; }
+.ll-log-note { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 8px; margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+.ll-log-buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.ll-log-b { padding: 10px 8px; }
+.ll-log-skip { color: var(--color-fg-muted); }
+.ll-log-msg { font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ll-log-done { margin: 0; }
+.ll-log-list { list-style: none; margin: 0; padding: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; columns: 2; }

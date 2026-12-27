@@ -14,6 +14,7 @@
   <div class="ll-stale" id="ll-stale" role="status" data-draw="staleBanner" data-source="job_health"></div>
   <div class="ll-bar">
     <button class="ll-btn" type="button" id="ll-refresh">Load new entries</button>
+    <button class="ll-btn ll-btn-main" type="button" id="ll-logtime-open">Log my time</button>
   </div>
 
   <div class="ll-nav">
@@ -28,6 +29,7 @@
     <button class="ll-tab" type="button" role="tab" id="ll-tab-time" data-tab="time" data-group="time" aria-controls="time" aria-selected="true">Raw pings</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-apps" data-tab="apps" data-group="time" aria-controls="apps" aria-selected="false">Apps</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-week" data-tab="week" data-group="time" aria-controls="week" aria-selected="false">Week</button>
+    <button class="ll-tab" type="button" role="tab" id="ll-tab-logtime" data-tab="logtime" data-group="time" aria-controls="logtime" aria-selected="false">Log my time</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-money" data-tab="money" data-group="money" aria-controls="money" aria-selected="false" hidden>Spending</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-ideal" data-tab="ideal" data-group="money" aria-controls="ideal" aria-selected="false" hidden>Ideal</button>
     <button class="ll-tab" type="button" role="tab" id="ll-tab-subs" data-tab="subs" data-group="money" aria-controls="subs" aria-selected="false" hidden>Subscriptions</button>
@@ -172,6 +174,22 @@
           <tbody data-draw="wkOtherRows"></tbody>
         </table>
       </div>
+    </div>
+  </section>
+
+  <section id="logtime" role="tabpanel" aria-labelledby="ll-tab-logtime" hidden>
+    <h2 class="ll-h2">Log my time</h2>
+    <p class="ll-sub">Reads your calendars and asks about the time nothing covers, one piece at a time, from 07:00 to midnight. Sleep, Commute, your six bucket calendars and office time between your arrive and leave pings count as covered. Stretches under 40 minutes are skipped, and long ones come in pieces of about an hour and a half. Tapping a calendar adds that piece to it as an event, with your note as its title.</p>
+    <div class="ll-card" id="logtime-card">
+      <div class="ll-log-top">
+        <fieldset class="ll-log-range">
+          <legend>Which days</legend>
+          <label><input type="radio" name="ll-log-range" value="today" checked> Today</label>
+          <label><input type="radio" name="ll-log-range" value="week"> Last 7 days</label>
+        </fieldset>
+        <button class="ll-btn" type="button" id="ll-log-reload">Read calendars again</button>
+      </div>
+      <div class="ll-log" data-draw="logPieces" data-source="log_pieces"></div>
     </div>
   </section>
 
@@ -445,3 +463,4 @@
 <script src="nav.js"></script>
 <script src="sleep.js"></script>
 <script src="health.js"></script>
+<script src="logtime.js"></script>

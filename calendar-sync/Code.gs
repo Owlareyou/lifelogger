@@ -108,9 +108,37 @@ function planBlocks_(signals, time, since, now) {
   return blocks;
 }
 
+// Log my time (the dashboard button) wins over the phone Shortcut: an evening-tag block
+// is cut back wherever a button event already covers the time, and dropped if nothing
+// of 5 minutes or more is left. Pure: button = [{start, end}] (Dates).
+const BUTTON_MARK = 'Logged from the LifeLog dashboard';
+function yieldToButton_(blocks, button) {
+  const out = [];
+  blocks.forEach(b => {
+    if (b.id.indexOf('evening:') !== 0) { out.push(b); return; }
+    let parts = [[b.start.getTime(), b.end.getTime()]];
+    button.forEach(x => {
+      const xs = x.start.getTime(), xe = x.end.getTime();
+      parts = parts.flatMap(([s, e]) => (xe <= s || xs >= e) ? [[s, e]] : [[s, Math.min(e, xs)], [Math.max(s, xe), e]].filter(([a, z]) => z - a >= 5 * 60000));
+    });
+    if (parts.length === 1 && parts[0][0] === b.start.getTime() && parts[0][1] === b.end.getTime()) { out.push(b); return; }
+    parts.forEach(([s, e], i) => out.push(Object.assign({}, b, { id: b.id + ':' + i, start: new Date(s), end: new Date(e) })));
+  });
+  return out;
+}
+
 // ---------- making the calendar match ----------
 
 function applyBlocks_(blocks, since, now) {
+  const button = [];
+  BUCKETS.forEach(n => {
+    const cal = calendar_(n, false);
+    if (!cal) return;
+    cal.getEvents(new Date(since - 864e5), new Date(now + 2 * 864e5)).forEach(ev => {
+      if (!ev.getTag(TAG) && String(ev.getDescription() || '').indexOf(BUTTON_MARK) === 0) button.push({ start: ev.getStartTime(), end: ev.getEndTime() });
+    });
+  });
+  blocks = yieldToButton_(blocks, button);
   const want = new Map(blocks.map(b => [b.id, b]));
   const names = [SLEEP_CAL, COMMUTE_CAL].concat(BUCKETS);
   const out = { created: 0, kept: 0, removed: 0, missing_calendar: [] };

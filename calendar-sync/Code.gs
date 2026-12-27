@@ -10,7 +10,9 @@
  *             automations moved to `signals` still count
  * Writes blocks to:
  *   Sleep      one block per night slept
- *   Commute    leave_home -> arrive_work (within 4 h), leave_work -> arrive_home (within 6 h)
+ *   Commute    leave_home -> arrive_work (within 4 h), leave_work -> arrive_home (within 6 h),
+ *              drawn for at most COMMUTE_MAX_MIN: a stop on the way leaves the rest
+ *              uncovered, so the Log Evening Shortcut asks what it was (Jing, 2026-12-27)
  *   <bucket>   an evening tag goes on that bucket's calendar (Work, Learning, ...)
  *
  * Every block it makes carries the event tag `lifelog_id`. It only ever changes or
@@ -27,6 +29,7 @@ const TAG = 'lifelog_id';
 const SLEEP_CAL = 'Sleep';
 const COMMUTE_CAL = 'Commute';
 const BUCKETS = ['Work', 'Learning', 'Fun', 'Social', 'Self care', 'Appointment'];
+const COMMUTE_MAX_MIN = 60;
 
 function setup() {
   if (!PropertiesService.getScriptProperties().getProperty('SHEET_ID')) {
@@ -81,7 +84,8 @@ function planBlocks_(signals, time, since, now) {
     if (later) return;
     const id = 'commute:' + from + ':' + Math.round(p.t.getTime() / 60000);
     if (seen.has(id)) return; seen.add(id);
-    blocks.push({ id: id, cal: COMMUTE_CAL, title: title, start: p.t, end: next.t });
+    const end = new Date(Math.min(next.t.getTime(), p.t.getTime() + COMMUTE_MAX_MIN * 60000));
+    blocks.push({ id: id, cal: COMMUTE_CAL, title: title, start: p.t, end: end });
   });
   pair('leave_home', 'arrive_work', 4, 'Commute to work');
   pair('leave_work', 'arrive_home', 6, 'Commute home');

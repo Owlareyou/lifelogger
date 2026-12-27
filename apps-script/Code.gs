@@ -18,6 +18,10 @@
  * Incoming bank debits are matched to e-invoices already in the tab (same
  * amount, same day else +-1 day, each invoice once; rules in money/README.md):
  * a matched bank row gets counted FALSE and match_id = the e-invoice id.
+ *
+ * Dec 27 2026: adds log "gaps" (Gaps.gs): returns the evening stretches that no
+ * bucket or Commute calendar event, and no evening tag, covers yet, so the phone
+ * asks only about those. Reads calendars (calendar.readonly), writes nothing.
  */
 
 const TZ = 'Asia/Taipei';
@@ -43,6 +47,14 @@ function doPost(e) {
   const token = PropertiesService.getScriptProperties().getProperty('LOG_TOKEN');
   if (!token || body.token !== token) {
     return reply_({ ok: false, error: 'bad token' });
+  }
+
+  if (body.log === 'gaps') {
+    try {
+      return reply_(logGaps_(body));
+    } catch (err) {
+      return reply_({ ok: false, error: String(err && err.message || err) });
+    }
   }
 
   if (body.log === 'signals') {

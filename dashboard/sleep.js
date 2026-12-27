@@ -2,7 +2,9 @@
 // Each file runs in its own scope; names other files use are put on window at the end.
 // Since Dec 27: nights come from the Sleep calendar (blocks LifeLog calendar sync makes from every
 // Garmin night the daily puller sends), read by sleep_cal. The Sheet's old sleep tab, which stops at
-// Dec 18, only fills nights the calendar doesn't have (the history). Everything below reads sleep_all.
+// Dec 18, only fills nights the calendar doesn't have (the history). Score, deep and REM (and the
+// true hours asleep) for a calendar night come from its Garmin row in the Sheet's signals tab
+// (garmin_sleep), matched by the night (the date you woke up). Everything below reads sleep_all.
 // ---- Sleep on the Time tab (added Dec 18) ----
 dash.loader('sleep', { description: 'Turns the sleep tab into nights: night is the date you woke up; bedtime and wake time keep their own time zone offset (US Pacific before Apr 4 2026, Taipei after). Nights under 3 or over 12 hours asleep are marked as likely watch errors.', fn: ({answer}) => {
   if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
@@ -58,16 +60,45 @@ dash.loader('sleep_cal', { description: 'Turns each block on the Sleep calendar 
   return { columns: ['night', 'bed_local', 'wake_local', 'asleep_h', 'deep_h', 'rem_h', 'score', 'off', 'source', 'bed_ts', 'wake_ts'], rows, truncated };
 } });
 
+// Garmin rows in the signals tab -> score, stages and hours asleep per night.
+dash.loader('garmin_sleep', { description: 'Keeps the Garmin sleep rows of the signals tab (type sleep, source garmin): night is the date you woke up, score is the Garmin sleep score, and hours asleep, deep and REM come from the row\u2019s extra details. Other signals are left out.', fn: ({ answer }) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  const a = (answer && answer.values) ? answer : ((answer && answer.content) || {});
+  const values = Array.isArray(a.values) ? a.values : [];
+  const header = (values[0] || []).map((h) => String(h).trim());
+  const get = (r, k) => { const i = header.indexOf(k); return i < 0 || r[i] == null ? '' : String(r[i]).trim(); };
+  const num = (v) => { const n = parseFloat(v); return v === '' || v == null || isNaN(n) ? null : n; };
+  const rows = [];
+  for (const r of values.slice(1)) {
+    if (get(r, 'type') !== 'sleep' || get(r, 'source') !== 'garmin') continue;
+    let x = {}; try { x = JSON.parse(get(r, 'extra') || '{}') || {}; } catch (e) { x = {}; }
+    const end = Date.parse(get(r, 'end'));
+    const night = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(x.night || '')) ? x.night : (isNaN(end) ? '' : new Date(end + 8 * 3600e3).toISOString().slice(0, 10));
+    if (!night) continue;
+    rows.push({ night, score: num(get(r, 'value')), asleep_h: num(x.asleep_h), deep_h: num(x.deep_h), rem_h: num(x.rem_h) });
+  }
+  rows.sort((p, q) => (p.night < q.night ? -1 : 1));
+  return { columns: ['night', 'score', 'asleep_h', 'deep_h', 'rem_h'], rows };
+} });
+
 dash.calc('sleep_all', {
-  inputs: ['sleep_cal', 'sleep'],
+  inputs: ['sleep_cal', 'garmin_sleep', 'sleep'],
   title: 'Every night',
-  description: 'One row per night: every night on the Sleep calendar (from the Garmin puller), plus nights from the Sheet\u2019s old sleep tab that the calendar doesn\u2019t have (the history before the calendar started). Where both have a night, the calendar\u2019s is used; if a calendar night has two blocks, the longer one is kept.',
-  fn: (sleep_cal, sleep_tab) => {
+  description: 'One row per night: every night on the Sleep calendar (from the Garmin puller), with its score, deep and REM and hours asleep taken from the matching Garmin row in the signals tab when there is one (else hours asleep is the block\u2019s length); plus nights from the Sheet\u2019s old sleep tab that the calendar doesn\u2019t have. Where both have a night, the calendar\u2019s is used; if a calendar night has two blocks, the longer one is kept. Nights under 3 or over 12 hours asleep are marked as likely watch errors.',
+  fn: (sleep_cal, garmin_sleep, sleep_tab) => {
     const by = new Map();
     (sleep_tab || []).forEach((s) => by.set(s.night, s));
+    const g = new Map((garmin_sleep || []).map((r) => [r.night, r]));
     const cal = new Map();
     (sleep_cal || []).forEach((s) => { const o = cal.get(s.night); if (!o || s.asleep_h > o.asleep_h) cal.set(s.night, s); });
-    cal.forEach((s, n) => by.set(n, s));
+    cal.forEach((s, n) => {
+      const m = g.get(n);
+      if (!m) { by.set(n, s); return; }
+      const asleep = m.asleep_h != null && m.asleep_h > 0 ? m.asleep_h : s.asleep_h;
+      const wh = +s.wake_local.slice(0, 2), bh = +s.bed_local.slice(0, 2);
+      by.set(n, Object.assign({}, s, { asleep_h: asleep, score: m.score, deep_h: m.deep_h, rem_h: m.rem_h, source: 'sleep_calendar+garmin',
+        off: asleep < 3 || asleep > 12 || wh < 3 || wh >= 15 || (bh >= 12 && bh < 18) }));
+    });
     return [...by.values()].sort((x, y) => (x.night < y.night ? -1 : 1));
   },
 });
@@ -186,7 +217,7 @@ dash.draw('dayClock', (el) => {
     .text((r) => (r.night_state === 'ok' ? r.night_h.toFixed(1) + 'h sleep' : r.night_state === 'off' ? 'looks off' : 'no data'));
 });
 
-document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('sleep_cal'); dash.refresh('sleep'); }));
+document.querySelectorAll('#ll-refresh').forEach((b) => b.addEventListener('click', () => { dash.refresh('sleep_cal'); dash.refresh('garmin_sleep'); dash.refresh('sleep'); }));
 // ---- end sleep ----
 
 // ---- Sleep tab (added Dec 18) ----

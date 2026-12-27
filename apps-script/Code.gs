@@ -22,6 +22,10 @@
  * Dec 27 2026: adds log "gaps" (Gaps.gs): returns the evening stretches that no
  * bucket or Commute calendar event, and no evening tag, covers yet, so the phone
  * asks only about those. Reads calendars (calendar.readonly), writes nothing.
+ *
+ * Dec 27 2026: adds log "heartbeat": a job on the Mac (the Garmin puller) reports a
+ * successful run; one row per job in the `heartbeat` tab (job | last_ok | detail |
+ * updated_at), replaced each time, so the dashboard can warn when a job went quiet.
  */
 
 const TZ = 'Asia/Taipei';
@@ -54,6 +58,16 @@ function doPost(e) {
       return reply_(logGaps_(body));
     } catch (err) {
       return reply_({ ok: false, error: String(err && err.message || err) });
+    }
+  }
+
+  if (body.log === 'heartbeat') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      return reply_(logHeartbeat_(body));
+    } finally {
+      lock.releaseLock();
     }
   }
 
@@ -388,6 +402,25 @@ function upsertNights_(nights, now) {
 // ---------- shared ----------
 
 // Creates the tab with a header row the first time a log type arrives.
+const HEARTBEAT_COLS = ['job', 'last_ok', 'detail', 'updated_at'];
+const HEARTBEAT_JOBS = ['garmin_pull', 'statements'];
+
+// One row per job, replaced on each report. last_ok is the job's own time if it sends one.
+function logHeartbeat_(body) {
+  const job = String(body.job || '').trim();
+  if (HEARTBEAT_JOBS.indexOf(job) < 0) return { ok: false, error: 'unknown job: ' + job };
+  const now = new Date();
+  const t = body.last_ok ? new Date(body.last_ok) : now;
+  const lastOk = Utilities.formatDate(isNaN(t) ? now : t, TZ, "yyyy-MM-dd'T'HH:mm:ssXXX");
+  const row = [job, lastOk, String(body.detail || '').slice(0, 200), Utilities.formatDate(now, TZ, "yyyy-MM-dd'T'HH:mm:ssXXX")];
+  const sh = sheet_('heartbeat', HEARTBEAT_COLS);
+  const last = sh.getLastRow();
+  const jobs = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(v => String(v[0])) : [];
+  const i = jobs.indexOf(job);
+  if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  return { ok: true, log: 'heartbeat', job: job, last_ok: lastOk };
+}
+
 function sheet_(name, columns) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);

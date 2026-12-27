@@ -268,5 +268,33 @@
         }
       }
     }
+  },
+  "garmin_sleep": {
+    "title": "Garmin nights (Sheet tab: signals)",
+    "description": "The signals tab, where the Garmin puller keeps each night with its sleep score, hours asleep and deep and REM sleep.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "signals!A1:H"
+      }
+    }
+  },
+  "heartbeat": {
+    "title": "Background jobs (Sheet tab: heartbeat)",
+    "description": "When the calendar sync and the Garmin puller last ran successfully.",
+    "link": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+    "source": {
+      "kind": "call",
+      "connector": "Google Sheets",
+      "tool": "get_values",
+      "args": {
+        "spreadsheetId": "YOUR_SHEET_ID",
+        "range": "heartbeat!A1:D"
+      }
+    }
   }
 }

@@ -49,7 +49,23 @@ function syncSignals() {
   const signals = rows_(ss.getSheetByName('signals'));
   const time = rows_(ss.getSheetByName('time'));
   const blocks = planBlocks_(signals, time, since, now);
-  return applyBlocks_(blocks, since, now);
+  const out = applyBlocks_(blocks, since, now);
+  beat_(ss, 'calendar_sync', 'created ' + out.created + ', kept ' + out.kept + ', removed ' + out.removed);
+  return out;
+}
+
+// Records a successful run in the `heartbeat` tab (one row per job), so the dashboard
+// can warn when the hourly sync stops. Only reached when the sync itself didn't throw.
+function beat_(ss, job, detail) {
+  const cols = ['job', 'last_ok', 'detail', 'updated_at'];
+  let sh = ss.getSheetByName('heartbeat');
+  if (!sh) { sh = ss.insertSheet('heartbeat'); sh.appendRow(cols); sh.setFrozenRows(1); }
+  const at = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ssXXX");
+  const row = [job, at, detail, at];
+  const last = sh.getLastRow();
+  const jobs = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(v => String(v[0])) : [];
+  const i = jobs.indexOf(job);
+  if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
 }
 
 // ---------- what the calendar should hold (pure: no Calendar calls) ----------

@@ -94,16 +94,30 @@ def pull(days):
     return sorted(rows, key=lambda r: r["start"])
 
 
-def send(rows):
+def post(payload):
     url = keychain("lifelog-web-app-url")
-    token = keychain("lifelog-log-token")
-    body = json.dumps({"token": token, "log": "signals", "rows": rows}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    payload = dict(payload, token=keychain("lifelog-log-token"))
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=60) as r:
-        answer = json.loads(r.read().decode())
+        return json.loads(r.read().decode())
+
+
+def send(rows):
+    answer = post({"log": "signals", "rows": rows})
     if not answer.get("ok"):
         sys.exit("The web app said: " + str(answer.get("error")))
     return answer
+
+
+def heartbeat(detail):
+    """Tell the web app this run worked (the dashboard warns when this goes quiet).
+    A failed report is printed, not fatal: the nights were already sent."""
+    try:
+        answer = post({"log": "heartbeat", "job": "garmin_pull", "detail": detail})
+        if not answer.get("ok"):
+            print("Heartbeat not saved: " + str(answer.get("error")))
+    except Exception as e:  # noqa: BLE001 (a failed report must not fail the run)
+        print(f"Heartbeat not saved: {e}")
 
 
 def main():
@@ -119,7 +133,10 @@ def main():
     if a.send and rows:
         ans = send(rows)
         print(f"Sent: {ans.get('added', 0)} added, {ans.get('replaced', 0)} replaced.")
-    elif not a.send:
+        heartbeat(f"{len(rows)} nights, {ans.get('added', 0)} added, {ans.get('replaced', 0)} replaced")
+    elif a.send:
+        heartbeat(f"ran, no recorded nights in the last {max(1, a.days)} days")
+    if not a.send:
         print("Dry run: nothing sent. Add --send to send these rows.")
 
 

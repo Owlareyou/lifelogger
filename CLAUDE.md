@@ -6,7 +6,7 @@ A personal data project for one user (the repo owner): log how time, app use, sl
 - A separate standalone Apps Script project for money (`money/Code.gs`, Gmail read-only) writes the `spend` tab.
 - Python 3 scripts run locally (standard library; the Garmin puller also uses garminconnect in `.venv`) to clean exports (e-invoice, Garmin) and build `spend` rows.
 - Dashboard: HTML/CSS + vanilla JS files that run inside the claude.ai dashboard runtime (provides `dash.*` and d3) and read the Sheet through the Google Sheets connector. Not a standalone web page.
-- No package manager, no build step. Small Node checks: `node dashboard/calendar.test.js`, `node dashboard/sleep.test.js`, `node apps-script/gaps.test.js`, `node calendar-sync/plan.test.js`.
+- No package manager, no build step. Small Node checks: `node dashboard/calendar.test.js`, `node dashboard/sleep.test.js`, `node dashboard/health.test.js`, `node apps-script/gaps.test.js`, `node calendar-sync/plan.test.js`.
 ## How to run and test
 - Run (static pages): `python3 -m http.server 8000`, then open `localhost:8000` (`index.html`, GitHub Pages placeholder) and `localhost:8000/flow/` (data-flow map / roadmap).
 - Run (scripts): `python3 -I money/clean_einvoice.py <inbox_dir> <out_dir> [extra_rules.csv]`; `python3 -I sleep/garmin_export_to_rows.py <export.zip or folder> [out.csv]`; `python3 -I money/build/build_spend.py`. Inputs and outputs are personal data: keep them outside the repo.

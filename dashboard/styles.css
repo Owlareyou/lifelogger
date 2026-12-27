@@ -68,3 +68,8 @@
 .ll-over { color: var(--color-danger, #c0392b); }
 .ll { --ll-c-invest: #3b7dd8; --ll-c-save: #2e9e6b; --ll-c-bank: #9a8f80; --ll-c-spend: #d98c2b; }
 @media (max-width: 420px) { .ll-tiles { grid-template-columns: 1fr 1fr; } .ll-tiles .ll-tile:last-child { grid-column: 1 / -1; } }
+
+.ll-stale { border: 1px solid var(--color-danger, #c0392b); border-left-width: 4px; border-radius: var(--cds-radius); padding: var(--cds-gap-sm) var(--cds-pad-lg); margin: 0 0 var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
+.ll-stale:empty { display: none; }
+.ll-stale p { margin: 0; }
+.ll-stale p + p { margin-top: 4px; }

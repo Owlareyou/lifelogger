@@ -11,6 +11,7 @@
   </div>
   <h1 class="ll-title" id="top">LifeLog</h1>
   <p class="ll-lede">Last time log: <b class="dash-skeleton" data-draw="lastEvent" data-source="time_summary" data-field="last_event" data-row="0">—</b> at <b class="dash-skeleton" data-draw="lastWhen" data-source="time_summary" data-field="last_when" data-row="0">—</b>. All times are Taipei time.</p>
+  <div class="ll-stale" id="ll-stale" role="status" data-draw="staleBanner" data-source="job_health"></div>
   <div class="ll-bar">
     <button class="ll-btn" type="button" id="ll-refresh">Load new entries</button>
   </div>
@@ -381,7 +382,7 @@
   </section>
   <section id="sleep" role="tabpanel" aria-labelledby="ll-tab-sleep" hidden>
     <h2 class="ll-h2">Sleep</h2>
-    <p class="ll-sub">From your Garmin, one row per night on your Sleep calendar (filled daily from Garmin), with older nights from the Sheet’s sleep tab; the night is the date you woke up. The calendar has no score or stages, so those come only from older nights. The time frame ends today: <b class="dash-skeleton" data-draw="spSpan" data-source="sleep_insight" data-field="span" data-row="0">—</b>. Only recorded nights count. Nights the watch missed are shown as gaps and never estimated. Nights under 3 or over 12 hours, or with a wake-up between 3 PM and 3 AM (usually a nap or a misread), are left out as likely watch errors.</p>
+    <p class="ll-sub">From your Garmin, one row per night on your Sleep calendar (filled daily from Garmin), with older nights from the Sheet’s sleep tab; the night is the date you woke up. Score, deep and REM sleep come from the Garmin details for each night. The time frame ends today: <b class="dash-skeleton" data-draw="spSpan" data-source="sleep_insight" data-field="span" data-row="0">—</b>. Only recorded nights count. Nights the watch missed are shown as gaps and never estimated. Nights under 3 or over 12 hours, or with a wake-up between 3 PM and 3 AM (usually a nap or a misread), are left out as likely watch errors.</p>
 
     <div class="ll-card" id="sleep-tiles" data-embeddable>
       <div class="ll-tiles ll-tiles4">
@@ -443,3 +444,4 @@
 <script src="week.js"></script>
 <script src="nav.js"></script>
 <script src="sleep.js"></script>
+<script src="health.js"></script>

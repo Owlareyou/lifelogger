@@ -45,6 +45,11 @@ Social, Self care, Appointment or Commute and no `evening_tag` covers. Needs the
 `calendar.readonly` scope in `appsscript.json`; `testGaps` in the editor runs it.
 Test: `node apps-script/gaps.test.js`.
 
+Heartbeat: `{"token": "<LOG_TOKEN>", "log": "heartbeat", "job": "garmin_pull", "detail": "..."}`
+replaces that job's row in the `heartbeat` tab (job | last_ok | detail | updated_at). The
+hourly calendar sync writes its own `calendar_sync` row directly. The dashboard warns when a
+job goes quiet (see `dashboard/health.js`).
+
 ## Deploy (one time, on a computer)
 1. Open the LifeLog Sheet > Extensions > Apps Script.
 2. Paste `Code.gs`. Copy `appsscript.json` too (Project Settings > show the

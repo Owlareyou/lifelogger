@@ -199,5 +199,53 @@
         }
       }
     }
+  },
+  "cal_sleep": {
+    "title": "Sleep calendar",
+    "description": "Blocks LifeLog calendar sync puts on the Sleep calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_SLEEP_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
+  },
+  "cal_commute": {
+    "title": "Commute calendar",
+    "description": "Blocks LifeLog calendar sync puts on the Commute calendar, last week and this week.",
+    "source": {
+      "kind": "call",
+      "connector": "Google Calendar",
+      "tool": "list_events",
+      "args": {
+        "calendarId": "YOUR_COMMUTE_CALENDAR_ID",
+        "startTime": "{{cal_from}}",
+        "endTime": "{{cal_to}}",
+        "pageSize": 250,
+        "orderBy": "startTime"
+      },
+      "rules": {
+        "cal_from": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        },
+        "cal_to": {
+          "pattern": "^[0-9]{4}-[01][0-9]-[0-3][0-9]T00:00:00$"
+        }
+      }
+    }
   }
 }

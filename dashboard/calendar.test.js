@@ -39,7 +39,8 @@ const sample = {
 (async () => {
   const fx = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : sample;
   const { loaders, calcs } = load(fx.now);
-  assert.deepStrictEqual(Object.keys(loaders).sort(), ['cal_appointment', 'cal_fun', 'cal_learning', 'cal_self_care', 'cal_social', 'cal_work']);
+  assert.deepStrictEqual(Object.keys(loaders).sort(), ['cal_appointment', 'cal_commute', 'cal_fun', 'cal_learning', 'cal_self_care', 'cal_sleep', 'cal_social', 'cal_work']);
+  assert.deepStrictEqual([...calcs.cal_by_day.inputs], ['cal_work', 'cal_learning', 'cal_fun', 'cal_social', 'cal_self_care', 'cal_appointment'], 'Sleep and Commute stay out of the bucket totals');
   const ids = calcs.cal_by_day.inputs;
   const rows = {};
   for (const id of ids) {
@@ -61,4 +62,17 @@ const sample = {
   const weeks = [...new Set(out.map((r) => r.week))];
   assert.deepStrictEqual(weeks, ['last', 'this']);
   console.log(`ok: ${checked} day/bucket totals match`);
+
+  if (!process.argv[2]) { // Sleep and Commute, kept apart
+    const sleep = await loaders.cal_sleep({ answer: { summary: 'Sleep', events: [ev('2026-12-22T00:38:00+08:00', '2026-12-22T07:30:00+08:00'), ev('2026-12-23T23:00:00+08:00', '2026-12-24T07:00:00+08:00')] }, args: {}, call: async () => {} });
+    const commute = await loaders.cal_commute({ answer: { summary: 'Commute', events: [ev('2026-12-23T08:00:00+08:00', '2026-12-23T08:30:00+08:00'), ev('2026-12-23T17:45:00+08:00', '2026-12-23T18:45:00+08:00')] }, args: {}, call: async () => {} });
+    const other = calcs.cal_other_by_day.fn(sleep.rows, commute.rows);
+    const h = (d, b) => other.find((r) => r.day === d && r.bucket === b).hours;
+    assert.strictEqual(other.length, 14 * 2);
+    assert.ok(Math.abs(h('2026-12-22', 'Sleep') - 6.87) < 0.011);
+    assert.strictEqual(h('2026-12-23', 'Sleep'), 1);   // 23:00-24:00
+    assert.strictEqual(h('2026-12-24', 'Sleep'), 7);   // 00:00-07:00
+    assert.strictEqual(h('2026-12-23', 'Commute'), 1.5);
+    console.log('ok: sleep and commute hours, kept apart');
+  }
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

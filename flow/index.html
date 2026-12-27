@@ -152,7 +152,8 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
         <div class="body">
           <ul>
             <li>History back to Sep 2025 came from a Garmin account export on Dec 18.</li>
-            <li>Since Dec 27, a job on the Mac pulls the last few nights at 9:20 AM, with the score and sleep stages. I can't confirm its first morning run yet: the nights in the Sheet so far came from the setup run.</li>
+            <li>Since Dec 27, a job on the Mac checks the last 7 nights at 9:20 AM, with the score and sleep stages, so a night the watch syncs late is still caught.</li>
+            <li>It ran on Dec 27 and found no new nights. Garmin has none for Dec 25 to 27.</li>
             <li>Nights Garmin has no record of are skipped, never filled in.</li>
           </ul>
           <dl class="kv"><dt>Sends to</dt><dd>sleep tab (export), signals tab (daily)</dd></dl>
@@ -245,7 +246,8 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
         <div class="body">
           <ul>
             <li>Garmin nights become blocks on the Sleep calendar.</li>
-            <li>Leave home to arrive work, and leave work to arrive home, become blocks on the Commute calendar.</li>
+            <li>Leave home to arrive work, and leave work to arrive home, become blocks on the Commute calendar, capped at one hour.</li>
+            <li>When a trip runs longer, say with a stop on the way, the rest stays open, so Log Evening asks what it was.</li>
             <li>Evening tags from Log Evening go on the bucket you picked, as an "Evening (tagged)" event.</li>
             <li>It only changes events it made, in the last 14 days. Your own events are never touched.</li>
           </ul>
@@ -260,7 +262,7 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
       </details>
       <details class="live">
         <summary><span class="t">Garmin puller</span><span class="tag">Live</span><span class="s">On the Mac, daily at 9:20 AM.</span></summary>
-        <div class="body"><p>Signs in with details kept in the Mac's Keychain and sends recent nights to the signals tab.</p></div>
+        <div class="body"><p>Signs in with details kept in the Mac's Keychain and sends the last 7 nights to the signals tab. A night sent again replaces its row.</p></div>
       </details>
       <details class="plan">
         <summary><span class="t">Statement run</span><span class="tag">Needs one step</span><span class="s">On the Mac, daily at 9:40 AM: reads new statements and sends the rows.</span></summary>
@@ -315,7 +317,7 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
       </details>
       <details class="live">
         <summary><span class="t">Eight calendars</span><span class="tag">Live</span><span class="s">The six buckets, plus Sleep and Commute, which the sync fills.</span></summary>
-        <div class="body"><p>Your family calendar, the main calendar and Taiwan holidays aren't counted.</p></div>
+        <div class="body"><ul><li>Sleep and Commute show on the Week page in their own table, apart from the six bucket totals.</li><li>Your family calendar, the main calendar and Taiwan holidays aren't counted.</li></ul></div>
       </details>
       <details class="live">
         <summary><span class="t">LifeLog Drive folder</span><span class="tag">Live</span><span class="s">Raw and cleaned money files.</span></summary>
@@ -333,10 +335,10 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
       <details class="live">
         <summary><span class="t">LifeLog dashboard</span><span class="tag">Live</span><span class="s">Your private page, sorted with a Section menu: Time, Sleep and Money.</span></summary>
         <div class="body">
-          <dl class="kv"><dt>Time</dt><dd>Time (work time, work and commute, hour by hour), Week (hours per bucket, this week against last), Apps</dd><dt>Sleep</dt><dd>nights from the sleep tab, with missed nights shown as gaps</dd><dt>Money</dt><dd>Spending (buckets, meals, time of day, calendar block, rolling 7 days), Ideal (monthly targets by week and month), Subscriptions</dd></dl>
+          <dl class="kv"><dt>Time</dt><dd>Time (work time, work and commute, hour by hour), Week (hours per bucket this week against last, plus its own Sleep and commute table), Apps</dd><dt>Sleep</dt><dd>nights from the sleep tab, with missed nights shown as gaps</dd><dt>Money</dt><dd>Spending (buckets, meals, time of day, calendar block, rolling 7 days), Ideal (monthly targets by week and month), Subscriptions</dd></dl>
           <ul style="margin-top:10px">
             <li>A time-frame slider at the top, from 7 days to all, drives the charts.</li>
-            <li>Reads the Sheet and the six bucket calendars through your Google connections, so new data shows after a refresh.</li>
+            <li>Reads the Sheet and all eight calendars through your Google connections, so new data shows after a refresh.</li>
           </ul>
         </div>
       </details>
@@ -354,12 +356,8 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
     <p class="why">Places where data exists but doesn't reach the page yet.</p>
     <div class="boxes">
       <details class="plan">
-        <summary><span class="t">Week page not opened yet</span><span class="tag">Needs you</span><span class="s">Its totals match the raw calendar for Dec 14 to 27, but it only checks its own drawing once it's open.</span></summary>
+        <summary><span class="t">Week page not opened yet</span><span class="tag">Needs you</span><span class="s">Its totals match the raw calendar, but it only checks its own drawing, including the new Sleep and commute table, once it's open.</span></summary>
         <div class="body"><p>Open LifeLog, then Time, then Week, once.</p></div>
-      </details>
-      <details class="plan">
-        <summary><span class="t">Sleep and Commute on the Week page</span><span class="tag">Planned</span><span class="s">The sync fills both calendars, but the Week page reads only the six buckets.</span></summary>
-        <div class="body"><p>Next build step after the Week page is checked.</p></div>
       </details>
       <details class="plan">
         <summary><span class="t">Sleep page stops at the export</span><span class="tag">Planned</span><span class="s">Daily Garmin nights reach the signals tab and Sleep calendar, not the Sleep page.</span></summary>
@@ -416,7 +414,7 @@ footer{margin-top:32px;color:var(--mute);font-size:13px}
     <div class="road"><ol>
       <li><span class="when now">On the iPhone</span><span>Finish Log Evening and its 11:30 PM automation, then tag one real gap.</span></li>
       <li><span class="when now">On the Mac</span><span>Install Google Drive for desktop so new statements load by themselves.</span></li>
-      <li><span class="when">Next</span><span>Sleep and Commute on the Week page, daily nights on the Sleep page, live calendars for Spending.</span></li>
+      <li><span class="when">Next</span><span>Daily nights on the Sleep page, and live calendars for Spending.</span></li>
       <li><span class="when">Later</span><span>The monthly income and savings summary.</span></li>
       <li><span class="when">By Dec 31</span><span>LifeLog running on real data for the 2027 baseline.</span></li>
     </ol></div>

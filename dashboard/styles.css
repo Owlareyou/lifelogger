@@ -86,3 +86,35 @@
 .ll-log-msg { font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
 .ll-log-done { margin: 0; }
 .ll-log-list { list-style: none; margin: 0; padding: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; columns: 2; }
+
+/* Autumn, Muji-plain, light (Jing, 2026-12-28): muted warm cream, soft ink, no dark mode. */
+.ll {
+  color-scheme: light;
+  --gl-bg: #F4EEE2; --gl-panel: #FBF7EF; --gl-line: #E4DACA; --gl-ink: #3B342B; --gl-muted: #7A6F60;
+  --color-fg: var(--gl-ink); --color-fg-muted: var(--gl-muted); --color-panel: var(--gl-panel); --color-border-line: var(--gl-line); --color-bg: var(--gl-bg);
+  --cds-text-secondary: var(--gl-muted); --cds-chart-axis: var(--gl-line); --cds-chart-grid: #EDE5D7; --cds-surface-popover: var(--gl-panel); --cds-border: var(--gl-line); --cds-accent: #A8462A;
+  --color-danger: #A8462A;
+  background: var(--gl-bg); padding: 12px 12px 32px; border-radius: 12px;
+}
+.ll-title, .ll-num { font-family: var(--font-anthropic-sans); font-weight: 300; letter-spacing: 0.01em; }
+.ll-card { box-shadow: none; }
+.ll-stale { border-color: var(--gl-line); border-left-color: #A8462A; background: var(--gl-panel); }
+.gl-card { padding: 16px 18px; }
+.gl-h { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--gl-muted); letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 6px; }
+.gl-big { font-size: 44px; line-height: 1.1; font-weight: 300; font-variant-numeric: tabular-nums; margin: 0 0 8px; color: var(--gl-ink); }
+.gl-of { font-size: 17px; color: var(--gl-muted); }
+.gl-line { font-size: 15px; color: var(--gl-ink); margin: 8px 0 0; line-height: 1.45; }
+.gl-card svg { display: block; width: 100%; }
+.gl-card .ll-val { fill: var(--gl-ink); font-size: 13px; }
+.gl-card .ll-label { fill: var(--gl-muted); font-size: 13px; }
+.gl-flag { fill: #A8462A; font-weight: 600; }
+.gl-nodata { fill: var(--gl-muted); font-size: 18px; }
+.gl-small { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--gl-line); }
+.gl-small:last-of-type { border-bottom: 0; }
+.gl-small-txt { width: 112px; flex: none; display: flex; flex-direction: column; }
+.gl-small-name { font-size: 13px; color: var(--gl-muted); }
+.gl-small-num { font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.gl-small-chart { flex: 1; min-width: 0; position: relative; }
+.gl-trend { position: relative; margin-bottom: 10px; }
+.gl-trend-name { font-size: 13px; color: var(--gl-muted); margin: 6px 0 2px; }
+.gl-tgt { fill: #A8462A; font-size: 12px; }

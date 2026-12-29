@@ -21,13 +21,14 @@ const LL_CAL_OTHER = [
   { id: 'cal_commute', bucket: 'Commute' },
 ];
 
-// The window the calendar queries read: Monday of last week to Monday of next week, Taipei days.
+// The window the calendar queries read: Monday 8 weeks back (for the This week page's usual and
+// trend lines) to Monday of next week, Taipei days. The Week page still uses only the last 14 days.
 const llCalWindow = (now) => {
   const H = 8 * 3600e3, t = now + H;
   const dow = (new Date(t).getUTCDay() + 6) % 7; // 0 = Monday
   const monday = new Date(t - dow * 864e5).toISOString().slice(0, 10);
   const shift = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-  return { this_monday: monday, from: shift(monday, -7), to: shift(monday, 7) };
+  return { this_monday: monday, from: shift(monday, -56), to: shift(monday, 7) };
 };
 (() => {
   const w = llCalWindow(Date.now());

@@ -1,5 +1,5 @@
 {
-  "_comment": "The live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo. The subscriptions list is a private attached file and isn't included. Calendar sources use YOUR_<BUCKET>_CALENDAR_ID placeholders; the real ids stay in the private dashboard. {{cal_from}} and {{cal_to}} are filled by calendar.js (Monday of last week to Monday of next week).",
+  "_comment": "The live data sources the dashboard reads. Copy, fill in YOUR_SHEET_ID, and keep the filled-in copy out of this repo. The subscriptions list is a private attached file and isn't included. Calendar sources use YOUR_<BUCKET>_CALENDAR_ID placeholders; the real ids stay in the private dashboard. {{cal_from}} and {{cal_to}} are filled by calendar.js (Monday 8 weeks back to Monday of next week).",
   "time": {
     "title": "Time log (Sheet tab: time)",
     "description": "Every Log Event entry the Shortcuts send to the LifeLog Sheet.",

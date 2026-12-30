@@ -48,7 +48,8 @@ Run after midnight (before 06:00), it checks the evening before.
 4. **Count** Items in `Gaps`. **If** Count is `0`: **Show Notification**
    "Evening's covered", then **Stop This Shortcut**. **End If**.
 5. **Repeat with Each** item in `Gaps`:
-   - **Get Dictionary Value** `label` from Repeat Item (e.g. `22:00-24:00`).
+   - **Get Dictionary Value** `label` from Repeat Item (e.g. `8:00 PM → 9:30 PM, before Dinner`,
+     or `10:30 PM → 12:00 AM, until midnight`). It's for reading only; the tag uses `start` and `end`.
    - **Choose from List** `Buckets`, prompt = that `label`.
    - **If** Chosen Item is not `Skip`:
      **Get Contents of URL**: URL `<WEB_APP_URL>`, Method POST, Request Body JSON:
@@ -65,7 +66,8 @@ it to answer. Missed it? Tap the Home Screen button before 06:00 and it asks
 about the evening that just ended.
 
 Request and reply: `{token, log: "gaps", day?: "yyyy-MM-dd"}` returns
-`{ok, day, gaps: [{start, end, label, minutes}]}`; midnight is written
+`{ok, day, gaps: [{start, end, label, minutes, next}]}`; `label` is 12-hour and names the
+event right after the gap (`next`, blank when the gap runs until now or midnight); midnight is written
 `<day>T24:00:00+08:00`. Logic and tests: `apps-script/Gaps.gs`,
 `node apps-script/gaps.test.js`.
 
